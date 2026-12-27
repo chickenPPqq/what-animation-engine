@@ -2,18 +2,29 @@
 
 A Python and ModernGL toolkit for vertical 3D animation, based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
-## ## A robot meets a butterfly
+## Garden V3
 
-![A turquoise robot follows a butterfly with its eyes and waves](docs/img/block-walk.gif)
+![A teal robot spots a butterfly and waves in a sunlit garden](docs/img/block-garden-v3.gif)
 
-Run the four-second silent example locally. The camera tracks the robot as it walks, turns its head, blinks, and waves.
+[Watch the full 1080 × 1920 MP4](docs/img/block-garden-v3.mp4) · 4 seconds · 30 fps · silent
 
-Install Python 3.10 or newer and use a machine with OpenGL support. Run these commands from the repository root in PowerShell.
+The [garden scene](examples/block-garden/scene.py) cuts from a low tracking shot to a close-up at 1.2 seconds, then pulls back from above at 2.2 seconds. The [shader](examples/block-garden/garden.glsl) projects moving patches of sunlight across the path and softens the edges of cast shadows.
 
-& .venv/Scripts/python.exe render_demo.py
+### Render locally
+
+Use Python 3.10 or newer with OpenGL 3.3 support. In PowerShell, run these commands from the repository root.
+
+```powershell
+python -m venv .venv
+& .venv/Scripts/python.exe -m pip install -r requirements.txt
+& .venv/Scripts/python.exe render_demo.py --example block-garden --width 1080
 ```
 
-Open `examples/block-walk/out/block-walk.mp4` for the 540 × 960 video at 30 fps. The renderer uses FFmpeg from PATH or the bundled imageio-ffmpeg executable.
+Open `examples/block-garden/out/block-garden.mp4`. Use `--width 540` for a smaller preview. The renderer uses FFmpeg from PATH or imageio-ffmpeg.
+
+## Single-shot example
+
+[Preview the original walk](docs/img/block-walk.gif) or run `python render_demo.py` in the activated environment to create `examples/block-walk/out/block-walk.mp4` at 540 × 960.
 
 ## Customize the actor
 
@@ -27,7 +38,7 @@ The sample shader maps material 107 to coral and 101 to teal. Pass the distance 
 
 Run `python -m unittest discover -s tests` from an activated environment to check motion and geometry.
 
-The stills go in `examples/block-walk/out/`. See [the scene API](engine/SCENE_API.md) and [the upstream documentation](https://github.com/nocodehack/animation-engine#readme) for rendering and other workflows.
+See [the scene API](engine/SCENE_API.md) and [the upstream documentation](https://github.com/nocodehack/animation-engine#readme) for rendering and other workflows.
 
 ## License
 

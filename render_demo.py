@@ -1,4 +1,5 @@
 """Render the silent, four-second sample from the repository root."""
+import argparse
 import subprocess
 from pathlib import Path
 from runpy import run_path
@@ -8,13 +9,18 @@ from engine.renderer import Renderer
 
 
 def main():
-    folder = Path(__file__).parent / "examples" / "block-walk"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--example", choices=("block-walk", "block-garden"), default="block-walk")
+    parser.add_argument("--width", type=int, choices=(540, 1080, 2160), default=540)
+    options = parser.parse_args()
+    width = options.width
+    folder = Path(__file__).parent / "examples" / options.example
     scene = run_path(str(folder / "scene.py"))["scene"]
-    output = folder / "out" / "block-walk.mp4"
+    output = folder / "out" / f"{options.example}.mp4"
     output.parent.mkdir(exist_ok=True)
-    renderer = Renderer(scene, 540)
+    renderer = Renderer(scene, width)
     args = [ffmpeg(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",
-            "-s", "540x960", "-r", str(scene.fps), "-i", "-", "-c:v", "libx264",
+            "-s", f"{width}x{width * 16 // 9}", "-r", str(scene.fps), "-i", "-", "-c:v", "libx264",
             "-pix_fmt", "yuv420p", "-crf", "16", "-movflags", "+faststart", str(output)]
     try:
         with subprocess.Popen(args, stdin=subprocess.PIPE) as encoder:
