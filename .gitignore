@@ -11,3 +11,8 @@ dist/
 engine-root.txt
 stories/
 output/
+
+# Local production assets
+private/
+.env.*
+!.env.example
