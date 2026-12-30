@@ -2,7 +2,9 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
-## Cinematic lighting preview · v0.4.0 in development
+## Cinematic lighting and materials · v0.4.0
+
+![A glowing star lights up the robot and reflects in its visor above a tiled rooftop garden](docs/img/star-catch-cinematic.gif)
 
 After [setup](#render-locally), render the same five seconds with both lighting setups.
 
