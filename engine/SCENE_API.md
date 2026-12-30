@@ -162,6 +162,28 @@ def particles(m, t, head, axes):
 
 `Air.emit` also takes N×3 centers and broadcastable arrays. Kinds 0–3 mean flakes, powder, steam and smoke. `powder` takes normalized age in [0,1). The scene may update `m.uniforms` with `flash` (intensity), `burst` (world position), `tm` (shader clock), `normalBlend` or `glint`. Optional `Scene(shader=...)` takes trusted GLSL defining `deform(inout vec3 p,inout vec3 n)` for terrain and `paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit)` for surfaces. See the flight's `slope.glsl` for both hooks.
 
+### Gravity, springs and sparks
+
+Create trajectories once and sample them by elapsed time. Seeking directly to a frame and rendering subframes uses the same motion as sequential playback.
+
+~~~python
+from engine.effects.sparks import SparkBurst
+from engine.physics import Ballistic, spring_response
+
+radius = .15
+ball = Ballistic((0, 2, 0), (.55, 0, 0), floor=radius, restitution=.55)
+impact = SparkBurst(ball.at(ball.hit_time), seed=19, floor=.015)
+
+def animate(mesh, t):
+    mesh.ball(ball.at(t), radius, 102)
+    impact.emit(mesh.air, t-ball.hit_time)
+~~~
+
+- Y is up. Gravity defaults to 9.81 scene units per second squared. Set `floor` to the lowest allowed **center** height. The solver handles one horizontal plane. It does not detect collisions with meshes or other particles.
+- `restitution` retains a fraction of vertical speed per bounce. `friction` removes a fraction of horizontal speed. The point stops at the floor after the configured number of rebounds. Use `bounces=0` to stop on first contact.
+- `spring_response(age, speed, frequency=2.5, damping=.55)` starts at zero displacement with a given speed. Frequency is in Hz and damping is a ratio from 0 up to, but excluding, 1. Star Catch scales the impact speed into an angular impulse at a planned hand contact.
+- `SparkBurst` uses seeded trajectories and short trails of glowing sprites (Air kind 4). Ages outside the burst lifetime emit nothing. Use `count`, `speed`, `lifetime`, `restitution` and `seed` to vary the effect.
+
 ## Geometry reference
 
 ~~~python

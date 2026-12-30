@@ -7,7 +7,15 @@ void main(){
     if(r>1.)discard;
     float a=attrs.y;
     vec3 c=vec3(1.18,1.21,1.23);
-    if(attrs.z==1.){
+    if(attrs.z==4.){
+        // Soft amber halo with a narrow core and four tapered rays.
+        float beams=exp(-abs(st.x*st.y)*94.)*sq(1.-r);
+        float core=exp(-r*46.);
+        float halo=exp(-r*5.);
+        c=mix(vec3(2.16,.52,.069),vec3(1.52,1.25,.31),attrs.w);
+        c+=vec3(.34,.55,.49)*core;
+        a*=sat(core+.72*beams+.28*halo);
+    }else if(attrs.z==1.){
         vec2 p=st*.137+attrs.ww+vec2(.02,.11)*tm;
         float f=noise(p)*.65+noise(p*2.7)*.23+noise(p*5.7)*.12;
         float edge=r+.84*(f-.47);

@@ -10,8 +10,10 @@ from engine.animation.acting import ArmPose, expression
 from engine.animation.motion import jump_height, reaction
 from engine.camera import Shot
 from engine.characters.block import BlockActor
-from engine.core import V, ease, lathe, roll
+from engine.core import Mesh, V, ease, lathe, roll
+from engine.effects.sparks import SparkBurst
 from engine.lighting.cinematic import CinematicLighting, Surface
+from engine.physics import Ballistic, spring_response
 from engine.scene import Scene
 
 robot = BlockActor()
@@ -134,19 +136,18 @@ def star(mesh, center, angle, t):
                  center + r @ V(side*.035, -.026, .105), .009, 107)
 
 
-def animate(mesh, t):
+def actor_pose(mesh, t, recoil):
     notice = ease(.21, .52, t)
     track = ease(.36, 1.55, t)
     down = ease(1.56, 2.27, t)
     catch = ease(1.44, 2.09, t)
-    dip = reaction(t, 2.28, 2.45, 2.46, 2.81)
     show = ease(2.67, 3.48, t)
     smile = ease(2.48, 3.04, t)
     blink = sum(reaction(t, b, b+.075, b+.105, b+.2) for b in (.11, 2.27, 4.22))
     mood = expression("sleepy").blend("surprised", notice).blend("focused", catch)
     mood = mood.blend("happy", smile)
 
-    lift = .12 + .89*catch - .42*dip + .42*show
+    lift = .12 + .89*catch - recoil + .42*show
     left = ArmPose(lift=lift, bend=.12 + (pi/2-lift-.12)*catch,
                    spread=.14*(1-catch), sweep=.43*show)
     startle = reaction(t, .23, .51, .6, 1.23)
@@ -159,7 +160,13 @@ def animate(mesh, t):
                        head_pitch=-.15+.47*notice-.58*down+.23*show,
                        head_bank=.125*startle-.13*smile)
     # At contact the forearm is horizontal. Local +Z is the top of the palm.
-    palm = hands[1].point(z=.16+.32*cos(pi/5))
+    return hands[1].point(z=.16+.32*cos(pi/5))
+
+
+def animate(mesh, t):
+    track = ease(.36, 1.55, t)
+    dip = reaction(t, 2.28, 2.45, 2.46, 2.81)
+    palm = actor_pose(mesh, t, .42*dip)
     flight = V(-.85+1.50*track, 3.29+.26*track+.37*sin(pi*track), .68)
     fall = min(1., max(0., (t-1.58)/.7))**2
     center = flight*(1-fall) + palm*fall
@@ -206,3 +213,61 @@ cinematic = replace(scene, world=cinematic_world, lighting=CinematicLighting(
     key=(.83, .83, 1.14), fill=(.44, .54, .81), rim=(.46, .84, 1.34),
     point=(.83, .39, .075), softness=.082, halo_radius=.36,
 ))
+
+
+# Derive the drop plane from the actual hand pose and the contact points of the star.
+CONTACT = 2.28
+mark = actor_pose(Mesh(), CONTACT, 0.)
+drop = Ballistic((mark[0], 3.55, mark[2]), floor=mark[1], bounces=0)
+release = CONTACT-drop.hit_time
+sparks = SparkBurst(mark+V(0, -.21, .16), count=84, seed=914, speed=3.4,
+                    lifetime=1.62, floor=.018, restitution=.52)
+
+
+def approach(t):
+    if t >= release:
+        return drop.at(t-release)
+    u = ease(.36, 1.55, t)
+    return V(-.85+1.50*u, 3.29+.26*u+.37*sin(pi*u), .68+(mark[2]-.68)*u)
+
+
+def animate_physics(mesh, t):
+    age = t-CONTACT
+    # Convert the incoming vertical speed into a short angular impulse.
+    recoil = spring_response(age, drop.impact_speed*1.83, frequency=2.34, damping=.52)
+    palm = actor_pose(mesh, t, recoil)
+    center = approach(t) if age < 0 else palm
+    angle = (1-ease(release, CONTACT, t))*(.26*sin(t*5)+2*pi*(1-ease(.36, 1.55, t)))
+    star(mesh, center, angle, t)
+    mesh.uniforms.update(burst=tuple(center))
+    # Sample earlier world positions so the trail stays behind when the star turns.
+    for i in range(34):
+        lag = (i+1)*.012
+        if t-lag >= CONTACT:
+            continue
+        u = lag/.42
+        p = approach(t-lag)+V(.15*sin(i*2.4), .16*cos(i*2.4), -.14)*u
+        mesh.air.emit(p, .115-.061*u, .71*(1-u), 4, u)
+    sparks.emit(mesh.air, age)
+    # A few glints stay close to the star after the impact sparks fade.
+    for i in range(13):
+        phase = (t*.83+i/13) % 1
+        angle = i*2.4+t*.85
+        delta = V(.43*cos(angle), .4*sin(angle), .16*sin(i*1.73))
+        mesh.air.emit(center+delta*(.87+.32*phase), .047+.06*sin(i*3.7)**2,
+                      sin(pi*phase)**2, 4, i/13)
+
+
+# Keep the roof in view for the first bounce, then cut in for the wink.
+physics = replace(cinematic, animate=animate_physics, shots=[
+    shots[0],
+    replace(shots[1], keys=[
+        shots[1].keys[0],
+        (2.28, (1.52, 1.56, 6.55), (.22, 1.73, 0), 39),
+        (3.36, (.42, 1.12, 6.72), (.21, 1.57, 0), 37),
+    ]),
+    replace(shots[2], start=3.36, keys=[
+        (3.36, (1.19, 2.39, 5.81), (.21, 2.31, 0), 33),
+        shots[2].keys[-1],
+    ]),
+])

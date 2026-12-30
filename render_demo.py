@@ -13,15 +13,19 @@ def main():
     parser.add_argument("--example", choices=("block-walk", "block-garden", "star-catch"),
                         default="block-walk")
     parser.add_argument("--width", type=int, choices=(540, 1080, 2160), default=540)
-    parser.add_argument("--cinematic", action="store_true", help="Use the example's cinematic lighting rig")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--cinematic", dest="variant", action="store_const", const="cinematic",
+                       help="Use the example's cinematic lighting rig")
+    modes.add_argument("--physics", dest="variant", action="store_const", const="physics",
+                       help="Use cinematic lighting, a spring catch and bouncing sparks")
     options = parser.parse_args()
     width = options.width
     folder = Path(__file__).parent / "examples" / options.example
     variants = run_path(str(folder / "scene.py"))
-    if options.cinematic and "cinematic" not in variants:
-        parser.error(f"{options.example} has no cinematic lighting rig")
-    scene = variants["cinematic" if options.cinematic else "scene"]
-    suffix = "-cinematic" if options.cinematic else ""
+    if options.variant and options.variant not in variants:
+        parser.error(f"{options.example} has no {options.variant} variant")
+    scene = variants[options.variant or "scene"]
+    suffix = f"-{options.variant}" if options.variant else ""
     output = folder / "out" / f"{options.example}{suffix}.mp4"
     output.parent.mkdir(exist_ok=True)
     renderer = Renderer(scene, width)

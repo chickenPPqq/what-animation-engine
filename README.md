@@ -2,6 +2,14 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
+## Physics and particles · v0.5.0 in development
+
+After [setup](#render-locally), run `python render_demo.py --example star-catch --physics --width 1080`. Open `examples/star-catch/out/star-catch-physics.mp4`.
+
+Watch the star accelerate into the palm, the arm spring back and the sparks bounce on the paving. The wide shot lasts through the first bounces. The original and cinematic demos keep their previous timing and output names.
+
+See [gravity, springs and sparks](engine/SCENE_API.md#gravity-springs-and-sparks) for reusable examples.
+
 ## Cinematic lighting and materials · v0.4.0
 
 ![A glowing star lights up the robot and reflects in its visor above a tiled rooftop garden](docs/img/star-catch-cinematic.gif)
