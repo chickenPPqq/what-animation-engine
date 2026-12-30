@@ -2,6 +2,29 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
+## Voice sync and sound · v0.6.0 in development
+
+Give the star and robot separate voice tracks. The demo uses four local WAV files, plays the catch sound at contact and times the smaller taps to the sparks landing on the roof. The silent demos still work without audio files.
+
+Place the clips in `examples/star-catch/out/voices/`. Recordings with a short lead-in work best.
+
+| File | Speaker | Suggested line | Start (s) | Suggested length (s) |
+| --- | --- | --- | ---: | ---: |
+| `catch.wav` | Star | Catch me! | 0.055 | 0.60 |
+| `wait.wav` | Robot | Wait… what?! | 0.88 | 0.80 |
+| `gotcha.wav` | Robot | I got you! | 2.56 | 0.77 |
+| `wish.wav` | Star | Now make a wish. | 3.55 | 0.88 |
+
+If you already have an environment with `kokoro-onnx` and a local folder containing `kokoro-v1.0.onnx` and `voices-v1.0.bin`, you can generate the four example lines with `python examples/star-catch/make_voices.py PATH_TO_MODELS`. This writes the four files above. Use a different `--output` folder to protect existing takes. No models or voices are bundled.
+
+After [setup](#render-locally), run the following in the engine environment.
+
+```powershell
+python render_demo.py --example star-catch --dialogue examples/star-catch/out/voices --width 1080
+```
+
+Open `examples/star-catch/out/star-catch-dialogue.mp4`. See [local dialogue](engine/SCENE_API.md#local-dialogue) for custom scenes and retiming.
+
 ## Physics and particles · v0.5.0
 
 ![A robot catches a falling star as golden sparks bounce across the rooftop](docs/img/star-catch-physics.gif)

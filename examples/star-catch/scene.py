@@ -1,5 +1,6 @@
 """A sleepy rooftop robot catches a little piece of the night sky."""
 from dataclasses import replace
+from functools import partial
 from math import cos, pi, sin
 from pathlib import Path
 from random import Random
@@ -8,6 +9,7 @@ import numpy as np
 
 from engine.animation.acting import ArmPose, expression
 from engine.animation.motion import jump_height, reaction
+from engine.audio.dialogue import Dialogue
 from engine.camera import Shot
 from engine.characters.block import BlockActor
 from engine.core import Mesh, V, ease, lathe, roll
@@ -119,7 +121,7 @@ def cinematic_world(mesh):
             mesh.ball(tip + V(0, 0, .024), .034, 118, 1, n=6, m=4)
 
 
-def star(mesh, center, angle, t):
+def star(mesh, center, angle, t, opening=0.):
     # Two faceted caps meet on the outline of the five-point star.
     r = roll(angle)
     outline = [r @ V(-sin(i*pi/5), cos(i*pi/5), 0) * (.32 if i%2 == 0 else .165)
@@ -134,9 +136,12 @@ def star(mesh, center, angle, t):
                   (.019, .04-.031*blink, .019), 107, R=r)
         mesh.rod(center + r @ V(0, -.045, .107),
                  center + r @ V(side*.035, -.026, .105), .009, 107)
+    if opening > .01:
+        mesh.ball(center + r @ V(0, -.048, .113),
+                  (.042, .009+.038*opening, .014), 107, R=r)
 
 
-def actor_pose(mesh, t, recoil):
+def actor_pose(mesh, t, recoil, opening=None):
     notice = ease(.21, .52, t)
     track = ease(.36, 1.55, t)
     down = ease(1.56, 2.27, t)
@@ -146,6 +151,8 @@ def actor_pose(mesh, t, recoil):
     blink = sum(reaction(t, b, b+.075, b+.105, b+.2) for b in (.11, 2.27, 4.22))
     mood = expression("sleepy").blend("surprised", notice).blend("focused", catch)
     mood = mood.blend("happy", smile)
+    if opening is not None:
+        mood = mood.speaking(opening)
 
     lift = .12 + .89*catch - recoil + .42*show
     left = ArmPose(lift=lift, bend=.12 + (pi/2-lift-.12)*catch,
@@ -231,14 +238,14 @@ def approach(t):
     return V(-.85+1.50*u, 3.29+.26*u+.37*sin(pi*u), .68+(mark[2]-.68)*u)
 
 
-def animate_physics(mesh, t):
+def animate_physics(mesh, t, dialogue=None):
     age = t-CONTACT
     # Convert the incoming vertical speed into a short angular impulse.
     recoil = spring_response(age, drop.impact_speed*1.83, frequency=2.34, damping=.52)
-    palm = actor_pose(mesh, t, recoil)
+    palm = actor_pose(mesh, t, recoil, dialogue.opening("robot", t) if dialogue else None)
     center = approach(t) if age < 0 else palm
     angle = (1-ease(release, CONTACT, t))*(.26*sin(t*5)+2*pi*(1-ease(.36, 1.55, t)))
-    star(mesh, center, angle, t)
+    star(mesh, center, angle, t, dialogue.opening("star", t) if dialogue else 0.)
     mesh.uniforms.update(burst=tuple(center))
     # Sample earlier world positions so the trail stays behind when the star turns.
     for i in range(34):
@@ -271,3 +278,21 @@ physics = replace(cinematic, animate=animate_physics, shots=[
         shots[2].keys[-1],
     ]),
 ])
+
+
+def dialogue_scene(folder):
+    """Return the voiced scene and the same timeline used to animate its mouths."""
+    lines = Dialogue(physics.length)
+    for at, actor, clip in ((.055, "star", "catch"), (.88, "robot", "wait"),
+                            (2.56, "robot", "gotcha"), (3.55, "star", "wish")):
+        lines.add_file(actor, at, folder / f"{clip}.wav", gain=.62)
+    cues = [(0., "wind"), (.31, "click"), (1.99, "pass"), (CONTACT, "catch"),
+            (CONTACT+.022, "chime"), (3.86, "chime")]
+    # Thin the hits into distinct audible taps, all at actual landing times.
+    previous = -1.
+    for hit in sorted(path.hit_time for path, life, _, _ in sparks.particles if path.hit_time < life):
+        if hit-previous > .058:
+            cues.append((CONTACT+hit, "spark"))
+            previous = hit
+    return replace(physics, animate=partial(animate_physics, dialogue=lines),
+                   cues=tuple(sorted(cues))), lines

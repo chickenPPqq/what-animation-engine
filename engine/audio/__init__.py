@@ -40,6 +40,8 @@ def _meter(inputs, pcm=None):
 
 
 def mix(scene, voice, frames, path):
+    from .dialogue import Dialogue
+
     sr = 48000
     rng = np.random.default_rng(1408)
     r = rng.uniform
@@ -103,6 +105,18 @@ def mix(scene, voice, frames, path):
             click(at)
         elif cue == "pass":
             passing(at, 0.76, 1124, 0.049)
+        elif cue == "catch":
+            # A short padded impact followed by the return of a spring.
+            t = clock(.37)
+            put(at, .125*osc(t, 84+230*np.exp(-t*46))*gate(t, .001, .069), .24)
+            rush(at, .028, 335, 5100, .046, .26, .0008)
+            put(at+.044, .043*osc(t, 530-314*np.exp(-t*18))*gate(t, .007, .071), .22)
+        elif cue == "spark":
+            t = clock(.14)
+            pan = r(-.82, .82)
+            freq = r(2150, 4700)
+            put(at, .014*osc(t, freq*(1+.16*np.exp(-t*85)))*gate(t, .0006, .027), pan)
+            rush(at, .011, 2900, 8700, .008, pan, .0004)
         elif cue == "thump":
             thump(at, 0.156)
         elif cue == "chime":
@@ -163,7 +177,7 @@ def mix(scene, voice, frames, path):
     ]
     melody = [2, 4, 3, 2, 3, 4, 2, 3, 4, 3, 2, 3, 4, 3, 2, 4]
     hz = lambda n: 440 * 2 ** ((n - 69) / 12)
-    for bar in range(ceil(scene.length)):
+    for bar in range(ceil(scene.length) if scene.music else 0):
         chord = chords[bar % 8]
         vol = 0.0131
         note(bar, hz(chord[0]), vol * 1.52, 0.157, -0.13)
@@ -176,25 +190,18 @@ def mix(scene, voice, frames, path):
 
     out *= 2.89 * scene.music
     out += foley
-    cmd = [
-        ffmpeg(),
-        "-v",
-        "error",
-        "-i",
-        str(voice),
-        "-ss",
-        str(scene.audio_start),
-        "-t",
-        str(scene.length),
-        "-ac",
-        "1",
-        "-ar",
-        str(sr),
-        "-f",
-        "f32le",
-        "-",
-    ]
-    vo = np.frombuffer(subprocess.check_output(cmd), "<f4")[: len(out)]
+    if isinstance(voice, Dialogue):
+        vo = voice.mono()
+        if len(vo) != len(out):
+            raise ValueError("Dialogue must span the scene's rendered duration.")
+        # Keep short effects audible between words without pumping on every syllable.
+        active = maximum_filter1d(np.abs(vo), size=5761)
+        duck = uniform_filter1d(np.clip(active/.08, 0., 1.), size=3361)
+        out *= 1.-.54*duck[:, None]
+    else:
+        cmd = [ffmpeg(), "-v", "error", "-i", str(voice), "-ss", str(scene.audio_start),
+               "-t", str(scene.length), "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"]
+        vo = np.frombuffer(subprocess.check_output(cmd), "<f4")[:len(out)]
     out[: len(vo)] += vo[:, None]
     out = out[frames.start * (sr // scene.fps) : frames.stop * (sr // scene.fps)]
     fade = min(2400, len(out))
@@ -208,4 +215,4 @@ def mix(scene, voice, frames, path):
             out *= 10 ** ((-14 - level) / 20)
         peaks = maximum_filter1d(np.max(abs(out), axis=1), 1201)
         out *= uniform_filter1d(np.minimum(1, 0.75 / np.maximum(peaks, 0.0001)), 741)[:, None]
-    write(path, sr, (out * 32767).astype("<i2"))
+    write(path, sr, (np.clip(out, -1., 1.) * 32767).astype("<i2"))

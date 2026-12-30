@@ -162,6 +162,29 @@ def particles(m, t, head, axes):
 
 `Air.emit` also takes N×3 centers and broadcastable arrays. Kinds 0–3 mean flakes, powder, steam and smoke. `powder` takes normalized age in [0,1). The scene may update `m.uniforms` with `flash` (intensity), `burst` (world position), `tm` (shader clock), `normalBlend` or `glint`. Optional `Scene(shader=...)` takes trusted GLSL defining `deform(inout vec3 p,inout vec3 n)` for terrain and `paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit)` for surfaces. See the flight's `slope.glsl` for both hooks.
 
+### Local dialogue
+
+Use one `Dialogue` timeline to drive character mouths and the stereo mix. Times are in seconds relative to the start of the rendered scene. Set the duration to the number of rendered frames divided by the frame rate.
+
+~~~python
+from pathlib import Path
+from engine.audio import mix
+from engine.audio.dialogue import Dialogue
+from engine.animation.acting import expression
+
+lines = Dialogue(len(scene.frames()) / scene.fps)
+lines.add_file("pilot", .15, Path("voice.wav"), gain=.8)
+
+def speaking_pose(t):
+    return expression("happy").speaking(lines.opening("pilot", t))
+
+mix(scene, lines, scene.frames(), Path("mix.wav"))
+~~~
+
+Pass `speaking_pose(t)` as the block actor's `expression` inside the scene callback. Each speaker has an independent mouth opening from 0 to 1. A 30 ms energy window follows the speech level every 10 ms. This controls jaw motion only. It does not identify phonemes or generate word timestamps. Music and effects are mixed after analysis so a loud impact cannot open a mouth.
+
+`add_file` decodes local audio with FFmpeg. `add` accepts a one-dimensional 48 kHz floating-point waveform. Overlaps sum in the mix. A line ending past the scene raises an error. Adjust the start or recording length in that case. The mixer lowers background sound during speech. Two additional effect cues are `catch` for a padded impact and `spark` for a short bright tap.
+
 ### Gravity, springs and sparks
 
 Create trajectories once and sample them by elapsed time. Seeking directly to a frame and rendering subframes uses the same motion as sequential playback.

@@ -1,5 +1,5 @@
 """Stateless controls for acting with a block character. Angles are radians."""
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from math import isfinite, pi
 
 import numpy as np
@@ -16,6 +16,14 @@ class FacePose:
     mouth_width: float = .222
     mouth_height: float = .041
     corners: float = 0.
+
+    def speaking(self, opening):
+        """Animate a visor mouth while keeping the eyes and eyebrows expressive."""
+        if not 0 <= opening <= 1:
+            raise ValueError("Expected mouth opening in [0, 1].")
+        return replace(self, mouth_height=.035+.136*opening,
+                       mouth_width=self.mouth_width*(1-.23*opening),
+                       corners=self.corners*(1-.65*opening))
 
     def blend(self, target, weight):
         """Blend toward a named expression or another pose."""
