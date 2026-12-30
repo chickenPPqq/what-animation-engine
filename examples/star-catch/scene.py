@@ -284,7 +284,7 @@ def dialogue_scene(folder):
     """Return the voiced scene and the same timeline used to animate its mouths."""
     lines = Dialogue(physics.length)
     for at, actor, clip in ((.055, "star", "catch"), (.88, "robot", "wait"),
-                            (2.56, "robot", "gotcha"), (3.55, "star", "wish")):
+                            (2.465, "robot", "gotcha"), (3.62, "star", "wish")):
         lines.add_file(actor, at, folder / f"{clip}.wav", gain=.62)
     cues = [(0., "wind"), (.31, "click"), (1.99, "pass"), (CONTACT, "catch"),
             (CONTACT+.022, "chime"), (3.86, "chime")]

@@ -1,42 +1,39 @@
-"""Optional local demo voices. Requires kokoro-onnx and existing model files."""
+"""Prepare four exported ElevenLabs takes locally without calling a paid API."""
 import argparse
 from pathlib import Path
-import wave
+import subprocess
 
 import numpy as np
-from kokoro_onnx import Kokoro
+from scipy.io.wavfile import write
+from imageio_ffmpeg import get_ffmpeg_exe
+
+
+def prepare(source, dest):
+    rate = 48000
+    raw = subprocess.check_output([get_ffmpeg_exe(), "-v", "error", "-nostdin", "-i",
+                                   str(source.resolve(strict=True)), "-vn", "-ac", "1",
+                                   "-ar", str(rate), "-f", "f32le", "-"])
+    samples = np.frombuffer(raw, "<f4")
+    active = np.flatnonzero(np.abs(samples) > .007)
+    if not len(active):
+        raise ValueError(f"No speech detected in {source}")
+    samples = samples[max(0, active[0]-rate//50):active[-1]+rate//20]
+    samples = samples * (.65/np.max(np.abs(samples)))
+    write(dest, rate, (samples*32767).astype("<i2"))
+    print(f"{dest.name}  {len(samples)/rate:.3f}s")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("models", type=Path)
-    parser.add_argument("--output", type=Path, default=Path(__file__).parent / "out" / "voices")
+    parser.add_argument("takes", type=Path, nargs=4, help="Catch, wait, gotcha and wish in order")
+    parser.add_argument("--output", type=Path, default=Path(__file__).parent / "out" / "elevenlabs")
     args = parser.parse_args()
-    engine = Kokoro(str(args.models / "kokoro-v1.0.onnx"), str(args.models / "voices-v1.0.bin"))
     args.output.mkdir(parents=True, exist_ok=True)
-    for name, text, voice, speed in (
-        ("catch", "Catch me!", "af_heart", 1.04),
-        ("wait", "Wait... what?!", "am_fenrir", 1.04),
-        ("gotcha", "I got you!", "am_fenrir", 1.04),
-        ("wish", "Now make a wish.", "af_heart", .98),
-    ):
-        samples, rate = engine.create(text, voice=voice, speed=speed, lang="en-us")
-        # Retain a little air on each side of the spoken words.
-        active = np.flatnonzero(np.abs(samples) > .007)
-        if not len(active):
-            raise ValueError(f"No speech for {name}")
-        samples = samples[max(0, active[0]-rate//40):active[-1]+rate//16]
-        if voice == "af_heart":
-            # Lift the star's pitch slightly and keep the voice clear.
-            rate = round(rate*1.09)
-        else:
-            # Blend a subtle electronic texture into the robot's original voice.
-            samples *= 1.+.155*np.sin(2*np.pi*49*np.arange(len(samples))/rate)
-        samples = samples * (.65/np.max(np.abs(samples)))
-        with wave.open(str(args.output / f"{name}.wav"), "wb") as wav:
-            wav.setparams((1, 2, rate, 0, "NONE", ""))
-            wav.writeframes((samples*32767).astype("<i2").tobytes())
-        print(f"{name}.wav  {len(samples)/rate:.3f}s")
+    files = [args.output / f"{name}.wav" for name in ("catch", "wait", "gotcha", "wish")]
+    if any(path.exists() for path in files):
+        parser.error("Select a different --output directory to preserve the existing takes.")
+    for source, dest in zip(args.takes, files):
+        prepare(source, dest)
 
 
 if __name__ == "__main__":
