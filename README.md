@@ -1,6 +1,43 @@
 # WHAT Animation Engine
 
-A Python and ModernGL toolkit for vertical 3D animation, based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
+A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
+
+## Star Catch · v0.3.0
+
+![A sleepy rooftop robot spots a falling star and catches it in one hand](docs/img/star-catch.gif)
+
+In [Star Catch](examples/star-catch/scene.py), a robot wakes up, tracks a falling star and turns its palm toward the camera. The eyes lead the head turn. The elbow bends to absorb the catch and the star follows the hand through the final shot.
+
+Run `python render_demo.py --example star-catch --width 1080` after [setup](#render-locally). The silent, five-second render goes to `examples/star-catch/out/star-catch.mp4` at 30 fps. Use `--width 540` for a quick preview.
+
+### Try the acting controls
+
+This example keeps the forearm level as the upper arm lifts. The ball rests on the palm, so its position follows the hand automatically.
+
+```python
+from math import pi
+from engine.animation.acting import ArmPose, expression
+from engine.characters.block import BlockActor
+from engine.core import V, ease
+
+robot = BlockActor()
+
+def animate(mesh, t):
+    u = ease(0, .6, t)
+    lift = .5 + .6*u
+    arm = ArmPose(lift=lift, bend=pi/2-lift, spread=0, sweep=.3*u)
+    hands = robot.draw(mesh, V(0, 0, 0), 0, movement=0, left_arm=arm,
+                       gaze=(.6, -.5), head_pitch=-.15,
+                       expression=expression("surprised").blend("happy", u))
+    mesh.ball(hands[1].point(z=.16+.18), .18, 102)
+```
+
+- Choose `neutral`, `sleepy`, `focused`, `surprised`, `happy`, `angry` or `guilty`. Interpolate between poses with a weight from 0 to 1.
+- Use `gaze=(x, y)` from −1 to 1 on each axis. Positive values look toward local +X and up. Animate `blink` from 0 (open) to 1 (closed).
+- All angles use radians. Positive `head_pitch` looks up. [ArmPose](engine/animation/acting.py) controls forward lift, elbow bend, outward spread and inward sweep. Omit a pose to keep that arm's original gait or wave.
+- The robot faces +Z. Its own left hand is `hands[1]`, and its right is `hands[-1]`. Use `hand.point(x, y, z)` for a local offset and `hand.rotation` to orient a prop. The example sets the contact pose explicitly. There is no automatic collision solver.
+
+Run `python -m unittest discover -s tests` to check the poses, joint lengths, framing and contact across all 150 frames of the example.
 
 ## Garden V3
 
@@ -35,8 +72,6 @@ robot = BlockActor(shell=107, trim=101, stride=0.72, clearance=0.18)
 ```
 
 The sample shader maps material 107 to coral and 101 to teal. Pass the distance traveled in world units to `robot.draw` along with its current position. Set `expression` to `focused`, `surprised`, or `happy`. Head turn and bank use radians. Animate `wave` from zero to one and back to lower the arm.
-
-Run `python -m unittest discover -s tests` from an activated environment to check motion and geometry.
 
 See [the scene API](engine/SCENE_API.md) and [the upstream documentation](https://github.com/nocodehack/animation-engine#readme) for rendering and other workflows.
 

@@ -1,4 +1,4 @@
-"""Render the silent, four-second sample from the repository root."""
+"""Render a silent sample from the repository root."""
 import argparse
 import subprocess
 from pathlib import Path
@@ -10,7 +10,8 @@ from engine.renderer import Renderer
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--example", choices=("block-walk", "block-garden"), default="block-walk")
+    parser.add_argument("--example", choices=("block-walk", "block-garden", "star-catch"),
+                        default="block-walk")
     parser.add_argument("--width", type=int, choices=(540, 1080, 2160), default=540)
     options = parser.parse_args()
     width = options.width
