@@ -11,7 +11,7 @@ python render_demo.py --example star-catch --width 1080
 python render_demo.py --example star-catch --width 1080 --cinematic
 ```
 
-Look for the warm reflection of the star on the visor, the brushed brass hands and the soft shadow on the roof. The camera and poses are identical. Both files stay in `examples/star-catch/out/` as `star-catch.mp4` and `star-catch-cinematic.mp4`. The cinematic option is currently available for Star Catch only.
+Look for the warm reflection of the star on the visor, the brushed brass hands and the soft shadow on the roof. The cinematic scene also adds slate paving with reflections from the string lights, rooftop planters and a layered skyline. Both versions share the camera and poses. The files stay in `examples/star-catch/out/` as `star-catch.mp4` and `star-catch-cinematic.mp4`. The cinematic option is currently available for Star Catch only.
 
 See [lighting and materials](engine/SCENE_API.md#cinematic-lighting-and-materials) to add this setup to a custom scene.
 

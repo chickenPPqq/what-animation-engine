@@ -10,7 +10,7 @@ from engine.animation.acting import ArmPose, expression
 from engine.animation.motion import jump_height, reaction
 from engine.camera import Shot
 from engine.characters.block import BlockActor
-from engine.core import V, ease, roll
+from engine.core import V, ease, lathe, roll
 from engine.lighting.cinematic import CinematicLighting, Surface
 from engine.scene import Scene
 
@@ -18,29 +18,103 @@ robot = BlockActor()
 shader = Path(__file__).with_name("rooftop.glsl").read_text("utf-8")
 
 
-def world(mesh):
+def skyline():
     rng = Random(824)
-    mesh.box(V(0, 5, -26), (100, 65, .2), 110)
     for row in range(3):
         for i in range(-15, 16):
             top = rng.uniform(-.5, 2) + row*1.25
             p = V(1.55*i + rng.random(), top, -6 - 4*row - rng.random())
-            mesh.box(p - V(0, 7, 0), (1.46, 14, 1.9), 111, row)
-            mesh.box(p + V(0, .12, 0), (.65, .24, .9), 111, row)
-            if i % 3 == 0:
-                mesh.rod(p, p + V(0, .96, 0), .024, 103)
-                mesh.ball(p + V(0, .96, 0), .043, 112)
+            yield row, i, p
+
+
+def socket(j):
+    return V(.29*j, 1.28 + .22*cos(j*pi/6), -2.66)
+
+
+def world(mesh):
+    mesh.box(V(0, 5, -26), (100, 65, .2), 110)
+    for row, i, p in skyline():
+        mesh.box(p - V(0, 7, 0), (1.46, 14, 1.9), 111, row)
+        mesh.box(p + V(0, .12, 0), (.65, .24, .9), 111, row)
+        if i % 3 == 0:
+            mesh.rod(p, p + V(0, .96, 0), .024, 103)
+            mesh.ball(p + V(0, .96, 0), .043, 112)
     mesh.box(V(0, -.1, 0), (17, .2, 6), 105)
     for i in range(-9, 10):
         mesh.box(V(i*.8, .5, -2.7), (.05, 1, .05), 103)
     for height in (.5, 1.):
         mesh.box(V(0, height, -2.7), (16, .055, .055), 103)
-    def socket(j):
-        return V(.29*j, 1.28 + .22*cos(j*pi/6), -2.66)
-
     for i in range(-25, 25):
         mesh.rod(socket(i), socket(i+1), .013, 103)
         mesh.ball(socket(i) - V(0, .058, 0), (.046, .063, .046), 112)
+
+
+def cinematic_world(mesh):
+    """Layer the skyline and garden details over the original roof."""
+    world(mesh)
+    rng = Random(418)
+    for row, i, p in skyline():
+        if abs(i) > 9:
+            continue
+        mesh.box(p, (1.51, .078, 1.96), 113, row)
+        if i % 3 == 0:
+            for y, length in ((.61, .37), (.77, .26)):
+                mesh.box(p + V(0, y, 0), (length, .032, .04), 113, row)
+        elif (i+row) % 3 == 1:
+            # Water towers with a tapered cap and a retaining band.
+            tank = p + V(.13, .23, 0)
+            mesh.add(tank + lathe([.21, .24, .24, .28, .012], [0, .06, .49, .50, .69], 13),
+                     113, row)
+            mesh.add(tank + lathe([.248, .248], [.12, .16], 13), 114)
+        else:
+            mesh.box(p + V(.08, .31, 0), (.48, .16, .66), 113, row)
+            mesh.box(p + V(.08, .36, .34), (.39, .027, .02), 114, rng.random())
+
+    # Setbacks and roof lights on the distant high rises.
+    for i, height, tiers in [(-9, 5.8, 1), (-6, 6.6, 3), (-4, 5.2, 1),
+                             (-2, 3.25, 0), (2, 3.74, 0), (4, 6.4, 2),
+                             (7, 5.3, 1), (9, 7.1, 2)]:
+        p = V(i*1.86, height, -18.7+rng.random())
+        mesh.box(p-V(0, 5, 0), (1.84, 10, 2), 111, 3)
+        for j in range(tiers):
+            span = 1.6-.44*j
+            mesh.box(p+V(0, .24+.48*j, 0), (span, .48, span), 113, 3)
+            mesh.box(p+V(0, .44+.48*j, 0), (span+.03, .052, span+.03), 114, .25*(i%5))
+        if tiers >= 2:
+            cap = p + V(0, .48*tiers, 0)
+            mesh.rod(cap, cap + V(0, .6, 0), .024, 113, 3)
+            mesh.ball(cap + V(0, .6, 0), .041, 114, 1)
+
+    mesh.box(V(0, .087, -2.72), (16, .174, .32), 115)
+    mesh.box(V(0, .18, -2.72), (16, .04, .36), 116)
+    for i in range(-7, 8):
+        mesh.box(V(i*.8, .25, -2.7), (.118, .11, .12), 116)
+        mesh.box(V(i*.8, 1.01, -2.7), (.09, .055, .092), 116)
+        mesh.rod(socket(i)-V(0, .045, 0), socket(i), .027, 115)
+
+    # Keep the center of the frame clear around the feet.
+    for side in (-1, 1):
+        base = V(side*1.95, 0, -1.89)
+        mesh.box(base+V(0, .172, 0), (1.31, .334, .59), 115)
+        mesh.box(base+V(0, .326, 0), (1.36, .067, .63), 116)
+        mesh.box(base+V(0, .369, 0), (1.25, .03, .52), 113)
+        for i in range(46):
+            root = base + V(rng.uniform(-.56,.56), .37, rng.uniform(-.17,.17))
+            length = rng.uniform(.16, .37)
+            pose = roll(rng.uniform(-1.08, 1.08))
+            tip = root + pose @ V(0, length, 0)
+            mesh.ball((root+tip)*.5, (.056, length*.55, .045), 117, rng.random(),
+                      R=pose, n=7, m=5)
+        for i in range(9):
+            root = base + V(-.52+.13*i, .37, rng.uniform(-.09, .11))
+            tip = root + V(rng.uniform(-.06,.06), rng.uniform(.30,.54), .02)
+            mesh.rod(root, tip, .012, 117, .66, n=6)
+            tone = rng.random()
+            for j in range(5):
+                a = 2*pi*j/5
+                mesh.ball(tip + V(.048*cos(a), .048*sin(a), 0), (.036, .035, .03),
+                          118, tone, n=6, m=4)
+            mesh.ball(tip + V(0, 0, .024), .034, 118, 1, n=6, m=4)
 
 
 def star(mesh, center, angle, t):
@@ -120,9 +194,9 @@ shots = [
 ]
 scene = Scene(5, shots, world, animate, music=0, shader=shader)
 
-# Reuse the exact camera, animation and geometry for the lighting comparison.
+# Keep the actor, timing and cameras identical across both environments.
 # The star's position is already in mesh.uniforms["burst"] on every frame.
-cinematic = replace(scene, lighting=CinematicLighting(
+cinematic = replace(scene, world=cinematic_world, lighting=CinematicLighting(
     surfaces={
         101: Surface(roughness=.34, metallic=.21, grain=.16),  # enamel
         102: Surface(roughness=.26, metallic=.37, grain=.17),  # brass

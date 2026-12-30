@@ -5,6 +5,7 @@ from runpy import run_path
 import numpy as np
 
 from engine.lighting.cinematic import CinematicLighting, Surface
+from engine.core import Mesh
 
 
 class LightingTests(unittest.TestCase):
@@ -37,7 +38,14 @@ class LightingTests(unittest.TestCase):
         original, lit = demo["scene"], demo["cinematic"]
         self.assertIsNone(original.lighting)
         self.assertIs(lit.animate, original.animate)
-        self.assertIs(lit.world, original.world)
+        # The cinematic set extends the original skyline and roof.
+        base, extended = Mesh(), Mesh()
+        original.world(base)
+        lit.world(extended)
+        for before, after in zip(base.pack(), extended.pack()):
+            self.assertGreater(len(after), len(before))
+            np.testing.assert_array_equal(after[:len(before)], before)
+            self.assertTrue(np.isfinite(after).all())
         self.assertIs(lit.shots, original.shots)
         self.assertEqual(lit.frames(), original.frames())
         self.assertTrue(lit.lighting.surfaces[105].receive_actors)
