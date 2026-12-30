@@ -2,7 +2,9 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
-## Physics and particles · v0.5.0 in development
+## Physics and particles · v0.5.0
+
+![A robot catches a falling star as golden sparks bounce across the rooftop](docs/img/star-catch-physics.gif)
 
 After [setup](#render-locally), run `python render_demo.py --example star-catch --physics --width 1080`. Open `examples/star-catch/out/star-catch-physics.mp4`.
 
