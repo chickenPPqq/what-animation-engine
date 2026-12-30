@@ -40,6 +40,31 @@ Run `python -m unittest discover -s tests` from an activated environment to chec
 
 See [the scene API](engine/SCENE_API.md) and [the upstream documentation](https://github.com/nocodehack/animation-engine#readme) for rendering and other workflows.
 
+## Character motion in v0.2.0
+
+Use the [motion helpers](engine/animation/motion.py) to brake at a mark, accelerate, jump or time a gesture. Times are in seconds. This example assumes a character walking along positive Z. Call it from a scene's animation callback with the current time and mesh.
+
+```python
+from engine.animation.motion import arrive, jump_height, reaction, start_run
+from engine.characters.block import BlockActor
+from engine.core import V
+
+actor = BlockActor()
+
+def animate(mesh, t):
+    walk = arrive(t, 1.92, 1.5)
+    sprint = start_run(t - 2.6, speed=4)
+    distance = walk.distance + sprint.distance
+    actor.draw(mesh, V(0, 0, distance), distance,
+               movement=walk.weight + sprint.weight, run=sprint.weight,
+               jump=jump_height(t - 1.6),
+               head_bank=.2 * reaction(t, 1.5, 1.8, 2.2, 2.5),
+               expression="guilty" if 1.5 <= t < 2.6 else "focused")
+```
+
+`movement` fades the gait to a standing pose. `run` increases the forward lean, arm swing and foot clearance. Both range from 0 to 1. `jump` lifts the entire actor in world units. Expressions also include `angry`, `surprised` and `happy`.
+
+
 ## License
 
 The engine is distributed under [Apache 2.0](LICENSE). Keep the upstream attribution in [NOTICE](NOTICE). See NOTICE for the separate license covering the bundled Fredoka font.
