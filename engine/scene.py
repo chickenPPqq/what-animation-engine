@@ -5,6 +5,7 @@ from .camera import Shot
 from .characters import CharacterSpec
 from .core import Mesh
 from .effects import Air
+from .lighting.cinematic import CinematicLighting
 
 
 @dataclass
@@ -20,6 +21,7 @@ class Scene:
     music: float = 1.0
     signs: tuple = ()
     shader: str = ""
+    lighting: CinematicLighting | None = None
 
     def __post_init__(self):
         if self.fps != 30 or self.audio_start < 0:

@@ -74,6 +74,31 @@ stats = metrics(active, np.array(frames) / scene.fps)
 shadow_matrix = sunlight(V(0,0,0), 18, unit(V(*SUNS["noon"][0])), snap=2048)
 ~~~
 
+### Cinematic lighting and materials
+
+Pass a `CinematicLighting` rig to `Scene(lighting=...)` or make a variant of an existing scene. Omitting the rig preserves the original render path.
+
+~~~python
+from dataclasses import replace
+from engine.lighting.cinematic import CinematicLighting, Surface
+
+rig = CinematicLighting(
+    surfaces={
+        101: Surface(roughness=.34, metallic=.21, grain=.16),
+        105: Surface(roughness=.84, grain=.34, receive_actors=True),
+    },
+    key=(.83, .83, 1.14), fill=(.44, .54, .81), rim=(.46, .84, 1.34),
+    point=(.83, .39, .075), halo_radius=.36, softness=.082,
+)
+cinematic = replace(scene, lighting=rig)
+~~~
+
+Use custom material IDs from your scene's `paint` function. The shader uses the painted color as the base for mapped surfaces. Leave light emitters and backgrounds out of the map. When the rig is active, `WHAT_CINEMATIC` is defined in GLSL. Wrap existing hand-painted lighting in `#ifndef WHAT_CINEMATIC` to avoid shading twice.
+
+- `roughness`, `metallic` and `grain` range from 0 to 1. Roughness broadens the highlight. Grain uses the mesh's local coordinates.
+- `key`, `fill`, `rim` and `point` accept nonnegative RGB intensities. The key follows the shot's sun. A surface with `receive_actors=True` samples the moving shadow map. Use it on floors and walls. `softness` sets the sampling radius in scene units from 0 to 1.
+- For one moving light, set `mesh.uniforms["burst"] = tuple(position)` in the animation callback. This shares the existing flash position, which defaults to the origin. The point light is unshadowed. Its optional halo uses the frame depth and a radius in scene units. A zero radius disables the halo.
+
 ## Cast and movement
 
 `engine.characters.presets` exports `dew`, `pip`, `ren`, `skier`, `guest`, `fur`, `gunner`, `mayor`, `owner`, `waiter`, `baker`, `driver`, `flat`, `bowler` and `brim`. Use the same spec in `cast` and in the animation. Give repeated actors unique `id` strings for contacts.

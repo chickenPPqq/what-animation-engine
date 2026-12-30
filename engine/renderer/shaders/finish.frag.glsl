@@ -4,6 +4,10 @@ uniform sampler2D source;
 uniform float focus,blur,weight;
 uniform vec2 texel;
 uniform float mipOffset;
+#ifdef WHAT_CINEMATIC
+uniform float waHaloRadius;
+uniform vec3 waPoint;
+#endif
 void main(){
     vec4 center=textureLod(source,uv,0.);
     vec3 c=center.rgb;
@@ -42,6 +46,16 @@ void main(){
     }
     c+=bloom*vec3(1.,.945,.862);
     vec3 d=ray(uv);
+#ifdef WHAT_CINEMATIC
+    if(waHaloRadius>0.) {
+        vec3 offset=burst-eye;
+        float along=dot(offset,d);
+        float gap=length(offset-along*d)/waHaloRadius;
+        float visible=step(0.,along)*(1.-smoothstep(.08,.55,along-center.a));
+        float halo=.48*exp(-gap*gap)+.12*exp(-.18*gap*gap);
+        c+=waPoint*visible*halo*smoothstep(.08,.55,gap);
+    }
+#endif
     float l=length(d-sun);
     c+=gold*(.122*exp(-l*5.)+.093*exp(-abs(d.y-sun.y)*98.-l*4.));
     if(dawn>.5&&center.a>3.){

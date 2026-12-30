@@ -325,6 +325,9 @@ void main(){
             if(k!=48&&k!=65)col+=.067*grit;
         }
         paint(col,k,P,n,nl,a,grit);
+#ifdef WHAT_CINEMATIC
+        col=waShade(col,waSurface(k),P,Q,n,sh);
+#endif
     }
     float fog=1.-exp(-mix(.0068,.00153,wide)*max(0.,dist-6.));
     if(k==21)fog=.42+.36*smoothstep(90.,275.,dist);

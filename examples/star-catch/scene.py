@@ -1,4 +1,5 @@
 """A sleepy rooftop robot catches a little piece of the night sky."""
+from dataclasses import replace
 from math import cos, pi, sin
 from pathlib import Path
 from random import Random
@@ -10,6 +11,7 @@ from engine.animation.motion import jump_height, reaction
 from engine.camera import Shot
 from engine.characters.block import BlockActor
 from engine.core import V, ease, roll
+from engine.lighting.cinematic import CinematicLighting, Surface
 from engine.scene import Scene
 
 robot = BlockActor()
@@ -117,3 +119,16 @@ shots = [
     ], shadow=((0, 1, 0), 8)),
 ]
 scene = Scene(5, shots, world, animate, music=0, shader=shader)
+
+# Reuse the exact camera, animation and geometry for the lighting comparison.
+# The star's position is already in mesh.uniforms["burst"] on every frame.
+cinematic = replace(scene, lighting=CinematicLighting(
+    surfaces={
+        101: Surface(roughness=.34, metallic=.21, grain=.16),  # enamel
+        102: Surface(roughness=.26, metallic=.37, grain=.17),  # brass
+        103: Surface(roughness=.13, metallic=.08),             # glass
+        105: Surface(roughness=.84, grain=.34, receive_actors=True),
+    },
+    key=(.83, .83, 1.14), fill=(.44, .54, .81), rim=(.46, .84, 1.34),
+    point=(.83, .39, .075), softness=.082, halo_radius=.36,
+))

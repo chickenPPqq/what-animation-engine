@@ -13,11 +13,16 @@ def main():
     parser.add_argument("--example", choices=("block-walk", "block-garden", "star-catch"),
                         default="block-walk")
     parser.add_argument("--width", type=int, choices=(540, 1080, 2160), default=540)
+    parser.add_argument("--cinematic", action="store_true", help="Use the example's cinematic lighting rig")
     options = parser.parse_args()
     width = options.width
     folder = Path(__file__).parent / "examples" / options.example
-    scene = run_path(str(folder / "scene.py"))["scene"]
-    output = folder / "out" / f"{options.example}.mp4"
+    variants = run_path(str(folder / "scene.py"))
+    if options.cinematic and "cinematic" not in variants:
+        parser.error(f"{options.example} has no cinematic lighting rig")
+    scene = variants["cinematic" if options.cinematic else "scene"]
+    suffix = "-cinematic" if options.cinematic else ""
+    output = folder / "out" / f"{options.example}{suffix}.mp4"
     output.parent.mkdir(exist_ok=True)
     renderer = Renderer(scene, width)
     args = [ffmpeg(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",

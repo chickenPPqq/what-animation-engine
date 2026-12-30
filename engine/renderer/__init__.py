@@ -104,8 +104,17 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
         def program(vert, frag):
             return ctx.program(vertex_shader=src + vert, fragment_shader=src + frag)
 
-        self.model = program(_code("model.vert"), _code("model.frag").replace("#costume", _code("costume.glsl")))
+        lighting = getattr(scene, "lighting", None)
+        fragment = _code("model.frag").replace("#costume", _code("costume.glsl"))
+        if lighting is not None:
+            src = src.replace("#version 330", "#version 330\n#define WHAT_CINEMATIC")
+            fragment = lighting.material_shader() + "\n" + _code("cinematic.glsl") + "\n" + fragment
+        self.model = program(_code("model.vert"), fragment)
         self.post = program(quad, _code("finish.frag"))
+        if lighting is not None:
+            _set_uniform(self.model, waKey=lighting.key, waFill=lighting.fill,
+                         waRim=lighting.rim, waPoint=lighting.point, waSoftness=lighting.softness)
+            _set_uniform(self.post, waHaloRadius=lighting.halo_radius, waPoint=lighting.point)
         self.sky = program(quad, "in vec2 uv;out vec4 color;void main(){color=vec4(sky(ray(uv)),360.);}")
         self.flat = ctx.vertex_array(self.sky, [])
         self.fx = ctx.vertex_array(self.post, [])
