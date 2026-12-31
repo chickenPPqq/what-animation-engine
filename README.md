@@ -2,6 +2,12 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
+## Character Creator · v1.1.0 preview
+
+After [setup](#render-locally), run `python -m engine creator` to open the local 3D editor. Choose a preset, drag to rotate and customize the build, hair, clothes and accessories. **Copy cast** gives you a line to reuse in any screenplay. **Save script** creates a short performance you can render immediately.
+
+See the [character guide](docs/characters.md) and [three-person example](examples/scripts/crew.txt). The editor requires Tk. Script rendering and the demo work without Tk.
+
 ## Script to Animation · v1.0.0
 
 [Watch Wish Trip](docs/img/wish-trip.mp4) · 10 seconds · 1080 × 1920 · Three characters, three locations, eight shots

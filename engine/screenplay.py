@@ -7,6 +7,7 @@ import re
 
 from .animation.acting import expression
 from .audio.dialogue import Dialogue
+from .characters.human import Look, parse_look
 
 FPS = 30
 IDENTIFIER = r"[a-z][a-z0-9_]*"
@@ -21,6 +22,7 @@ DURATIONS = {"wave": 30, "jump": 21, "catch": 26, "wish": 81}
 class Role:
     kind: str
     color: str
+    look: Look | None = None
 
 
 DEFAULT_CAST = {"robot": Role("robot", "teal"), "star": Role("star", "gold")}
@@ -116,7 +118,8 @@ def compile_script(source, voices=None):
             cuts.append((cursor, name))
 
     def target(kind, arg):
-        names = [n for n, role in cast.items() if role.kind == kind]
+        allowed = ("star",) if kind == "star" else ("human", "robot")
+        names = [n for n, role in cast.items() if role.kind in allowed]
         if not arg and len(names) == 1:
             return names[0]
         if arg not in names:
@@ -132,11 +135,18 @@ def compile_script(source, voices=None):
                 if started:
                     raise ValueError("Declare the cast before the first direction or line")
                 parts = line.lower().split()
-                if len(parts) not in (3, 4) or parts[2] not in ("robot", "star"):
-                    raise ValueError("Use @cast NAME robot [COLOR] or @cast NAME star")
+                if len(parts) < 3 or parts[2] not in ("robot", "human", "star"):
+                    raise ValueError("Use @cast NAME followed by human, robot or star")
                 actor, kind = parts[1:3]
                 if not re.fullmatch(IDENTIFIER, actor) or actor in CAMERAS or actor in cast:
                     raise ValueError(f"Invalid, reserved or duplicate name {actor!r}")
+                if kind != "star" and sum(v.kind != "star" for v in cast.values()) >= 3:
+                    raise ValueError("Use up to three humans or robots combined")
+                if kind == "human":
+                    cast[actor] = Role(kind, "", parse_look(parts[3:]))
+                    continue
+                if len(parts) > 4:
+                    raise ValueError("Expected at most one color")
                 colors = list(SHELLS) if kind == "robot" else ["gold"]
                 index = sum(role.kind == kind for role in cast.values())
                 if index >= len(colors):
@@ -176,7 +186,7 @@ def compile_script(source, voices=None):
                         raise ValueError("Pause must be between one frame and 60 seconds")
                     duration = round(seconds*FPS)
                 elif name in DURATIONS:
-                    actor = target("star" if name == "wish" else "robot", arg)
+                    actor = target("star" if name == "wish" else "human or robot", arg)
                     duration = DURATIONS[name]
                     if name == "catch":
                         target("star", "")
@@ -202,7 +212,7 @@ def compile_script(source, voices=None):
             speaker, mood = speaker.lower(), (mood or "neutral").lower()
             if speaker not in cast:
                 raise ValueError(f"Unknown speaker {speaker!r}")
-            if cast[speaker].kind == "robot":
+            if cast[speaker].kind != "star":
                 expression(mood)
             elif mood not in ("neutral", "wink"):
                 raise ValueError("Star accepts neutral or wink")

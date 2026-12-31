@@ -1,0 +1,15 @@
+# Original example cast
+@cast Jet human jet
+@cast Ivy human ivy
+@cast Sol human sol
+@location garden
+@camera group
+@wave Jet
+@camera Ivy
+Ivy [surprised]: Is this thing on?
+@camera Sol
+Sol [happy]: It is now!
+@location rooftop
+@camera group
+@jump Ivy
+@wave Sol

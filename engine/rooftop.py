@@ -7,6 +7,7 @@ from runpy import run_path
 from .animation.acting import ArmPose, expression
 from .animation.motion import jump_height, reaction
 from .camera import Shot
+from .characters.human import Human
 from .core import V, ease
 from .effects.sparks import SparkBurst
 from .physics import Ballistic, spring_response
@@ -81,17 +82,20 @@ def constellation(mesh, start, age):
 def stage(plan):
     # Only load the bundled stage, never a Python path from the screenplay.
     kit = run_path(str(Path(__file__).resolve().parents[1]/"examples/star-catch/scene.py"))
-    robots = {name: replace(kit["robot"], shell=SHELLS[role.color])
-              for name, role in plan.cast.items() if role.kind == "robot"}
+    actors = {name: Human(role.look) if role.kind == "human" else
+              replace(kit["robot"], shell=SHELLS[role.color])
+              for name, role in plan.cast.items() if role.kind != "star"}
     star_name = next((name for name, role in plan.cast.items() if role.kind == "star"), None)
-    positions = {name: 1.99*(i-(len(robots)-1)/2) for i, name in enumerate(robots)}
+    positions = {name: 1.99*(i-(len(actors)-1)/2) for i, name in enumerate(actors)}
     catch = next((b for b in plan.beats if b.action == "catch"), None)
     contact = catch.start+.7 if catch else None
-    receiver = catch.target if catch else next(iter(robots), None)
+    receiver = catch.target if catch else next(iter(actors), None)
     x = positions.get(receiver, 0.)
     side = -1 if x > 0 else 1
     mark = kit["mark"].copy()
-    mark[0] = x+side*mark[0] if robots else 0.
+    if isinstance(actors.get(receiver), Human):
+        mark += actors[receiver].look.shoulder-V(.65, 1.78, 0)
+    mark[0] = x+side*mark[0] if actors else 0.
     drop = Ballistic((mark[0], 3.41, mark[2]), floor=mark[1], bounces=0)
     sparks = SparkBurst(mark+V(0, -.21, .16), count=70, seed=914, speed=3.4, floor=.02)
     cues = list(plan.cues)
@@ -123,12 +127,12 @@ def stage(plan):
         lift = .12+.89*grip-recoil+.42*present
         holding = ArmPose(lift, .12+(pi/2-lift-.12)*grip, .13*(1-grip), .10*present)
         focused = ease(-.5, .02, age)
-        for i, (name, robot) in enumerate(robots.items()):
+        for i, (name, actor) in enumerate(actors.items()):
             px = positions[name]
             phase = t+.49*i
             mood = expression("happy" if age > 0 else "neutral")
             surprise = jump = 0.
-            wave = (.98 if len(robots) > 1 else .61)*reaction(wishing, 1., 1.6, 2.18, 2.7)
+            wave = (.98 if len(actors) > 1 else .61)*reaction(wishing, 1., 1.6, 2.18, 2.7)
             if beat and beat.speaker == name:
                 mood = mood.blend(beat.action, weight)
                 if beat.action == "surprised":
@@ -147,10 +151,10 @@ def stage(plan):
                         reaction(wishing, 0., .11, .45, .55))
             gaze = inward*(.63-.49*present) if star_name else 0.
             pitch = .19-.43*focused+.17*present+.37*look_up if star_name else 0.
-            if beat and beat.speaker in positions and len(robots) > 1:
+            if beat and beat.speaker in positions and len(actors) > 1:
                 gaze += weight*(max(-.88, min(.88, positions[beat.speaker]-px))-gaze)
                 pitch *= 1.-weight
-            hands = robot.draw(mesh, V(px, 0, 0), 0, movement=0, jump=jump,
+            hands = actor.draw(mesh, V(px, 0, 0), 0, movement=0, jump=jump,
                                expression=mood.speaking(plan.dialogue.opening(name, t)),
                                gaze=(gaze, .64-1.22*focused+.36*present+.31*look_up if star_name else 0.),
                                head_pitch=pitch, head_turn=.41*gaze, head_bank=.075*sin(3*phase)-.12*surprise,
@@ -167,7 +171,7 @@ def stage(plan):
         elif age >= -drop.hit_time:
             star = drop.at(age+drop.hit_time)
         else:
-            height = 3.46 if len(robots) > 1 else 3.13
+            height = 3.46 if len(actors) > 1 else 3.13
             hover = V(mark[0]-.04*side+.087*sin(4*t), height+.102*cos(5*t), .62)
             snap = ease(-.87, -drop.hit_time, age)
             star = hover*(1-snap)+V(*drop.origin)*snap

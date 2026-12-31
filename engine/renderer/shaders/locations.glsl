@@ -2,6 +2,22 @@
 #undef paint
 #define paint(c,k,p,n,l,a,g) stagePaint(c,k,p,n,Q,l,sh,seedValue)
 void stagePaint(inout vec3 c,int k,vec3 p,vec3 n,vec3 q,float nl,float vis,float seed) {
+    // 24-bit colors fit exactly in the flat, single-precision material attribute.
+    if(k>=301 && k<=305){
+        int rgb=int(seed);
+        c=vec3((rgb>>16)&255,(rgb>>8)&255,rgb&255)/255.;
+        vec2 st=q.xy+q.z*vec2(.47,.81);
+        float nap=texture(field,st*.51).g-.5;
+        float wrap=.7+.29*n.y+.28*nl*vis;
+        float rim=pow(1.-sat(dot(n,normalize(eye-p))),3.);
+        if(k==301)c*=vec3(1.21,1.10,1.03)*(.88+.16*n.y+.14*nl*vis+.033*nap);
+        if(k==302)c*=wrap+.16*nap+.15*texture(field,st*vec2(.41,.032)).r;
+        if(k==303)c*=wrap+.17*nap+.063*sin(st.x*250.)*sin(st.y*250.);
+        if(k==304)c*=.93;
+        if(k==305)c*=1.22;
+        if(k<=303)c+=vec3(.28,.37,.55)*rim+.055*sat(n.y);
+        return;
+    }
     if(k==121||k==122){
         rooftop(c,101,p,n,q,nl,vis,seed);
         c=k==121?vec3(c.g*1.3,.31*c.b,.23*c.b):vec3(.81*c.g,.46*c.b,1.3*c.g);

@@ -58,7 +58,10 @@ def main():
     sub.add_parser("voices")
     sub.add_parser("sheet").add_argument("video", type=Path)
     sizes = {"draft": 540, "preview": 1080, "final": 2160}
-    script = sub.add_parser("script", help="Turn a rooftop screenplay into a portrait movie")
+    creator = sub.add_parser("creator", help="Open the local 3D character editor")
+    creator.add_argument("--demo", type=Path, help="Render a showcase into this directory instead")
+    creator.add_argument("--quality", choices=sizes, default="draft")
+    script = sub.add_parser("script", help="Turn a screenplay into a portrait movie")
     script.add_argument("file", type=Path)
     script.add_argument("--voices", type=Path, help="Directory of local audio clips")
     script.add_argument("--quality", choices=sizes, default="draft")
@@ -91,6 +94,14 @@ def main():
     cmd = args.command
     if cmd == "doctor":
         return doctor()
+    if cmd == "creator":
+        if args.demo:
+            from .creator_demo import render_demo
+            render_demo(args.demo, sizes[args.quality])
+        else:
+            from .creator_ui import open_editor
+            open_editor()
+        return 0
     if cmd == "script":
         from .screenplay import produce
         produce(args.file, args.voices, args.quality, sizes[args.quality], args.plan, args.no_captions)

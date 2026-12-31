@@ -37,9 +37,9 @@ Nova [wink]: One more stop!
 @wish Nova
 ```
 
-- Declare up to three robots and one gold star. Robots stand left to right in declaration order. Their optional colors default to teal, coral and violet in that order. All declared characters stay in the scene. Each has independent speech timing.
+- Declare up to three [humans](characters.md) or robots combined and one gold star. They stand left to right in declaration order. Robot colors default to teal, coral and violet in that order. All declared characters stay in the scene. Each has independent speech timing.
 - Use `@location garden`, `@location pier` or `@location rooftop`. A cut keeps the current camera preset, cast and any held star. Adjacent camera and location changes at the same frame produce one shot. Return to any set by name.
-- Use `@camera group` to frame the cast or `@camera NAME` to focus on one performer. Use `@wave NAME`, `@jump NAME` and `@catch NAME` to direct a robot. The name is optional with just one robot. A catch requires a star.
+- Use `@camera group` to frame the cast or `@camera NAME` to focus on one performer. Use `@wave NAME`, `@jump NAME` and `@catch NAME` to direct a human or robot. The name is optional with just one eligible performer. A catch requires a star.
 - Use `@flash` to emit a short pulse from the star at a cut. It takes no time. Use `@wish` or `@wish NAME` for the star's heart effect. Both effects require a star.
 
 See [Wish Trip](../examples/scripts/wish-trip.txt) for the eight-shot version. Its four optional clips use the same filenames as One Wish. Ruby performs silently. The JSON plan includes the cast, each shot's location, flash frames and action targets.
