@@ -2,7 +2,9 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
-## Character Creator · v1.1.0 preview
+## Character Creator · v1.1.0
+
+[Watch the Character Creator demo](docs/img/character-creator.mp4) · 11 seconds · 1080 × 1920 · Jet, Ivy and Sol
 
 After [setup](#render-locally), run `python -m engine creator` to open the local 3D editor. Choose a preset, drag to rotate and customize the build, hair, clothes and accessories. **Copy cast** gives you a line to reuse in any screenplay. **Save script** creates a short performance you can render immediately.
 
