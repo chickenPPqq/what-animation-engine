@@ -9,8 +9,21 @@ from .animation.acting import expression
 from .audio.dialogue import Dialogue
 
 FPS = 30
-LINE = re.compile(r"(robot|star)\s*(?:\[(\w+)\])?\s*(?:<([\w.-]+)>)?\s*:\s*(.+)", re.I)
+IDENTIFIER = r"[a-z][a-z0-9_]*"
+LINE = re.compile(rf"({IDENTIFIER})\s*(?:\[(\w+)\])?\s*(?:<([\w.-]+)>)?\s*:\s*(.+)", re.I)
+CAMERAS = ("portrait", "wide", "sky", "group")
+LOCATIONS = ("rooftop", "garden", "pier")
+SHELLS = {"teal": 101, "coral": 121, "violet": 122}
 DURATIONS = {"wave": 30, "jump": 21, "catch": 26, "wish": 81}
+
+
+@dataclass(frozen=True)
+class Role:
+    kind: str
+    color: str
+
+
+DEFAULT_CAST = {"robot": Role("robot", "teal"), "star": Role("star", "gold")}
 
 
 @dataclass(frozen=True)
@@ -21,6 +34,7 @@ class Beat:
     speaker: str = ""
     text: str = ""
     clip: str = ""
+    target: str = ""
 
     @property
     def start(self):
@@ -38,6 +52,12 @@ class Plan:
     cues: list
     frames: int
     dialogue: Dialogue
+    cast: dict[str, Role]
+    locations: list
+    flashes: list
+
+    def location_at(self, frame):
+        return next(name for start, name in reversed(self.locations) if start <= frame)
 
     def captions(self):
         # Show complete short lines. Long lines use phrase timing, not word alignment.
@@ -60,7 +80,9 @@ class Plan:
     def write(self, folder, scene):
         folder.mkdir(parents=True, exist_ok=True)
         data = dict(fps=FPS, frames=self.frames,
-                    shots=[dict(frame=f, camera=kind) for f, kind in self.cuts],
+                    flashes=self.flashes,
+                    cast={k: asdict(v) for k, v in self.cast.items()},
+                    shots=[dict(frame=f, camera=kind, location=self.location_at(f)) for f, kind in self.cuts],
                     sounds=[dict(seconds=round(t, 6), effect=kind) for t, kind in scene.cues],
                     beats=[asdict(b) for b in self.beats])
         (folder/"timeline.json").write_text(json.dumps(data, indent=2, ensure_ascii=False)+"\n", "utf-8")
@@ -78,6 +100,10 @@ def compile_script(source, voices=None):
     beats, cuts, cues, clips = [], [(0, "wide")], [(0., "wind")], []
     cursor = 0
     caught = False
+    cast = {}
+    locations = [(0, "rooftop")]
+    flashes = []
+    started = False
     if voices is not None:
         voices = Path(voices).resolve(strict=True)
         if not voices.is_dir():
@@ -89,28 +115,71 @@ def compile_script(source, voices=None):
         else:
             cuts.append((cursor, name))
 
+    def target(kind, arg):
+        names = [n for n, role in cast.items() if role.kind == kind]
+        if not arg and len(names) == 1:
+            return names[0]
+        if arg not in names:
+            raise ValueError(f"Expected a declared {kind} name, got {arg!r}")
+        return arg
+
     for number, raw in enumerate(source.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         try:
+            if line.lower().startswith("@cast "):
+                if started:
+                    raise ValueError("Declare the cast before the first direction or line")
+                parts = line.lower().split()
+                if len(parts) not in (3, 4) or parts[2] not in ("robot", "star"):
+                    raise ValueError("Use @cast NAME robot [COLOR] or @cast NAME star")
+                actor, kind = parts[1:3]
+                if not re.fullmatch(IDENTIFIER, actor) or actor in CAMERAS or actor in cast:
+                    raise ValueError(f"Invalid, reserved or duplicate name {actor!r}")
+                colors = list(SHELLS) if kind == "robot" else ["gold"]
+                index = sum(role.kind == kind for role in cast.values())
+                if index >= len(colors):
+                    raise ValueError("Use up to three robots and one star")
+                color = parts[3] if len(parts) == 4 else colors[index]
+                if color not in colors:
+                    raise ValueError(f"Choose a color from {colors}")
+                cast[actor] = Role(kind, color)
+                continue
+            if not started:
+                started = True
+                if not cast:
+                    cast.update(DEFAULT_CAST)
             if line.startswith("@"):
                 name, _, arg = line[1:].lower().partition(" ")
                 arg = arg.strip()
-                if name == "camera" and arg in ("portrait", "wide", "sky"):
+                if name == "flash" and not arg:
+                    target("star", "")
+                    flashes.append(cursor)
+                    continue
+                if name == "location" and arg in LOCATIONS:
+                    if locations[-1][0] == cursor:
+                        locations.pop()
+                    locations.append((cursor, arg))
+                    camera(cuts[-1][1])
+                    continue
+                if name == "camera" and (arg in CAMERAS or arg in cast):
                     camera(arg)
                     continue
                 if name == "sound" and arg in ("click", "pass", "wind", "spark", "catch", "chime", "thump"):
                     cues.append((cursor/FPS, arg))
                     continue
+                actor = ""
                 if name == "pause":
                     seconds = float(arg)
                     if not isfinite(seconds) or not 1/FPS <= seconds <= 60:
                         raise ValueError("Pause must be between one frame and 60 seconds")
                     duration = round(seconds*FPS)
-                elif name in DURATIONS and not arg:
+                elif name in DURATIONS:
+                    actor = target("star" if name == "wish" else "robot", arg)
                     duration = DURATIONS[name]
                     if name == "catch":
+                        target("star", "")
                         if caught:
                             raise ValueError("The star is already in hand")
                         caught = True
@@ -123,15 +192,17 @@ def compile_script(source, voices=None):
                         cues.append((cursor/FPS+.49, "step"))
                 else:
                     raise ValueError(f"Unknown direction or arguments: {line}")
-                beats.append(Beat(cursor, duration, name))
+                beats.append(Beat(cursor, duration, name, target=actor))
                 cursor += duration
                 continue
             match = LINE.fullmatch(line)
             if not match:
-                raise ValueError("Expected Robot: text, Star: text or an @direction")
+                raise ValueError("Expected NAME: text or an @direction")
             speaker, mood, clip, text = match.groups()
             speaker, mood = speaker.lower(), (mood or "neutral").lower()
-            if speaker == "robot":
+            if speaker not in cast:
+                raise ValueError(f"Unknown speaker {speaker!r}")
+            if cast[speaker].kind == "robot":
                 expression(mood)
             elif mood not in ("neutral", "wink"):
                 raise ValueError("Star accepts neutral or wink")
@@ -154,12 +225,12 @@ def compile_script(source, voices=None):
             raise ValueError(f"Line {number}: {exc}") from exc
     if not beats:
         raise ValueError("The screenplay needs dialogue or an action")
-    if cuts[-1][0] == cursor or any(t >= cursor/FPS for t, _ in cues):
+    if cuts[-1][0] == cursor or cursor in flashes or any(t >= cursor/FPS for t, _ in cues):
         raise ValueError("Add a line, action or pause after the final direction")
     dialogue = Dialogue(cursor/FPS)
     for speaker, start, pcm in clips:
         dialogue.add(speaker, start, pcm, gain=.62)
-    return Plan(beats, cuts, sorted(cues), cursor, dialogue)
+    return Plan(beats, cuts, sorted(cues), cursor, dialogue, cast, locations, flashes)
 
 
 def produce(path, voices, quality, width, plan_only, no_captions):

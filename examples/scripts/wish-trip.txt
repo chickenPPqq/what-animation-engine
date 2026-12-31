@@ -1,0 +1,29 @@
+# Wish Trip
+@cast Pip robot teal
+@cast Ruby robot coral
+@cast Nova star
+
+@location garden
+@camera portrait
+Nova <catch.wav>: Catch me!
+@camera Pip
+Pip [surprised] <wait.wav>: Wait, what?!
+@camera group
+@jump Ruby
+
+@location pier
+@flash
+@sound pass
+@camera group
+@catch Pip
+@camera portrait
+Pip [happy] <gotcha.wav>: I got you!
+@camera group
+@wave Ruby
+
+@location rooftop
+@flash
+@sound spark
+@camera portrait
+Nova [wink] <wish.wav>: Now make a wish.
+@wish Nova

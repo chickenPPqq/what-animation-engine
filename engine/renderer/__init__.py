@@ -139,9 +139,14 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
                 ctx.vertex_array(depth, [(buf, "3f 24x f 4x", "pos", "kind")], idx),
             )
 
-        m = Mesh()
-        scene.world(m)
-        self.land = meshes(*(ctx.buffer(a) for a in m.pack())) if m.count else None
+        # Upload each used set once. Camera cuts reuse it, including on a return visit.
+        self.lands = {}
+        for location in dict.fromkeys(shot.location for shot in scene.shots):
+            m = Mesh()
+            world = scene.locations[location] if location else scene.world
+            world(m)
+            self.lands[location] = meshes(*(ctx.buffer(a) for a in m.pack())) if m.count else None
+        self.land = self.lands[scene.shots[0].location]
         self.buf = ctx.buffer(reserve=24_000_000, dynamic=True)
         self.idx = ctx.buffer(reserve=6_000_000, dynamic=True)
         self.people, self.cast = meshes(self.buf, self.idx)
@@ -164,6 +169,7 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
         if shot is self.current:
             return
         self.current = shot
+        self.land = self.lands[shot.location]
         o, scale = shot.shadow
         direction, self.dawn, self.storm = SUNS[shot.light]
         self.light = unit(V(*direction))

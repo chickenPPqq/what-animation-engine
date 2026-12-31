@@ -1,4 +1,4 @@
-"""Stage timed dialogue and actions with the bundled rooftop assets."""
+"""Block a cast, cameras and timed actions on the bundled screenplay sets."""
 from dataclasses import replace
 from math import cos, pi, sin
 from pathlib import Path
@@ -10,10 +10,11 @@ from .camera import Shot
 from .core import V, ease
 from .effects.sparks import SparkBurst
 from .physics import Ballistic, spring_response
-from .screenplay import FPS
+from .locations import garden, pier
+from .screenplay import FPS, SHELLS
 
 
-def cameras(plan):
+def cameras(plan, positions, star_x):
     views = {
         "wide": [((1.7, 1.35, 6.84), (.19, 1.91, 0), 39),
                  ((.25, 1.51, 6.72), (.16, 1.83, 0), 39)],
@@ -22,14 +23,34 @@ def cameras(plan):
         "sky": [((.82, 2.52, 6.63), (.14, 2.57, 0), 42),
                 ((-.46, 2.41, 7.69), (0, 2.72, 0), 42)],
     }
+    count = len(positions)
+    distance = (6.75, 7.65, 11.85, 16.25)[count]
+    views["group"] = [((.78, 1.47, distance+.4), (0, 1.99, 0), 43),
+                      ((-.43, 1.88, distance), (0, 2., 0), 43)]
+    if count > 1:
+        views["wide"] = views["group"]
+        views["portrait"] = [((.31, 2.43, distance-1.1), (0, 2.43, 0), 41),
+                             ((-.32, 2.56, distance-1.46), (0, 2.48, 0), 41)]
+        views["sky"] = [((.72, 2.05, distance-.12), (0, 2.6, 0), 43),
+                        ((-.51, 2.88, distance+.86), (0, 2.64, 0), 43)]
+    for name, x in positions.items():
+        aim = x+max(-.18, min(.18, star_x-x))
+        views[name] = [((x*.76-.26, 2.3, 5.64), (aim, 2.48, 0), 39),
+                       ((x*.76+.12, 2.47, 5.13), (aim, 2.53, 0), 39)]
     shots = []
     for i, (frame, kind) in enumerate(plan.cuts):
         end = plan.cuts[i+1][0] if i+1 < len(plan.cuts) else plan.frames
-        a, b = views[kind]
+        location = plan.location_at(frame)
+        if kind in views:
+            a, b = views[kind]
+        else:  # The star can be in free flight or held at chest height.
+            a = ((star_x-.2, 2.53, 5.42), (star_x, 2.85, .6), 39)
+            b = ((star_x+.2, 2.65, 4.99), (star_x, 2.85, .6), 39)
         if end-frame < 24:
             b = a
         keys = [(frame/FPS, *a), (end/FPS, *b)]
-        shots.append(Shot(f"{kind}-{i+1}", frame/FPS, keys, shadow=((0, 1, 0), 8)))
+        shots.append(Shot(f"{kind}-{i+1}", frame/FPS, keys, shadow=((0, 1, 0), 8),
+                          location=location, light="dusk" if location == "pier" else "noon"))
     return shots
 
 
@@ -60,8 +81,17 @@ def constellation(mesh, start, age):
 def stage(plan):
     # Only load the bundled stage, never a Python path from the screenplay.
     kit = run_path(str(Path(__file__).resolve().parents[1]/"examples/star-catch/scene.py"))
-    contact = next((b.start+.7 for b in plan.beats if b.action == "catch"), None)
-    mark = kit["mark"]
+    robots = {name: replace(kit["robot"], shell=SHELLS[role.color])
+              for name, role in plan.cast.items() if role.kind == "robot"}
+    star_name = next((name for name, role in plan.cast.items() if role.kind == "star"), None)
+    positions = {name: 1.99*(i-(len(robots)-1)/2) for i, name in enumerate(robots)}
+    catch = next((b for b in plan.beats if b.action == "catch"), None)
+    contact = catch.start+.7 if catch else None
+    receiver = catch.target if catch else next(iter(robots), None)
+    x = positions.get(receiver, 0.)
+    side = -1 if x > 0 else 1
+    mark = kit["mark"].copy()
+    mark[0] = x+side*mark[0] if robots else 0.
     drop = Ballistic((mark[0], 3.41, mark[2]), floor=mark[1], bounces=0)
     sparks = SparkBurst(mark+V(0, -.21, .16), count=70, seed=914, speed=3.4, floor=.02)
     cues = list(plan.cues)
@@ -76,62 +106,102 @@ def stage(plan):
         age = t-contact if contact is not None else -100.
         grip = ease(-.67, -.06, age)
         present = ease(.32, 1.3, age)
-        mood = expression("happy" if age > 0 else "neutral")
-        surprise = wave = jump = wink = 0.
+        wink = weight = dt = 0.
         wishing = -1.
-        for beat in plan.beats:
-            if not beat.start <= t < beat.end:
-                continue
+        beat = next((b for b in plan.beats if b.start <= t < b.end), None)
+        if beat:
             dt = t-beat.start
             u = dt/(beat.end-beat.start)
             weight = reaction(u, 0., .16, .77, 1.)
-            if beat.speaker == "robot":
+            if beat.action == "wink":
+                wink = reaction(u, .14, .21, .32, .4)
+            elif beat.action == "wish":
+                wishing = dt
+
+        look_up = ease(.35, 1.42, wishing)
+        recoil = spring_response(age, drop.impact_speed*1.83, frequency=2.34, damping=.52)
+        lift = .12+.89*grip-recoil+.42*present
+        holding = ArmPose(lift, .12+(pi/2-lift-.12)*grip, .13*(1-grip), .10*present)
+        focused = ease(-.5, .02, age)
+        for i, (name, robot) in enumerate(robots.items()):
+            px = positions[name]
+            phase = t+.49*i
+            mood = expression("happy" if age > 0 else "neutral")
+            surprise = jump = 0.
+            wave = (.98 if len(robots) > 1 else .61)*reaction(wishing, 1., 1.6, 2.18, 2.7)
+            if beat and beat.speaker == name:
                 mood = mood.blend(beat.action, weight)
                 if beat.action == "surprised":
                     surprise = weight
                     jump = jump_height(dt, .36, .13)
-            elif beat.action == "wink":
-                wink = reaction(u, .14, .21, .32, .4)
-            elif beat.action == "jump":
-                jump = jump_height(dt, .49, .38)
-            elif beat.action == "wave":
-                wave = weight*(1.+.12*sin(19*dt))
-            elif beat.action == "wish":
-                wishing = dt
-                wave = .61*reaction(dt, 1., 1.6, 2.18, 2.7)
-            break
-
-        look_up = ease(.35, 1.42, wishing)
-        blink = max(reaction(t%2.7, .72, .79, .82, .9),
-                    reaction(wishing, 0., .11, .45, .55))
-        recoil = spring_response(age, drop.impact_speed*1.83, frequency=2.34, damping=.52)
-        lift = .12+.89*grip-recoil+.42*present
-        left = ArmPose(lift, .12+(pi/2-lift-.12)*grip, .13*(1-grip), .10*present)
-        right = ArmPose(.12+.24*surprise, .18+.52*surprise,
-                        .16+.72*surprise+2.13*wave+.055*sin(4*t))
-        focused = ease(-.5, .02, age)
-        hands = kit["robot"].draw(mesh, V(0, 0, 0), 0, movement=0, jump=jump,
-                                 expression=mood.speaking(plan.dialogue.opening("robot", t)),
-                                 gaze=(.63-.49*present, .64-1.22*focused+.36*present+.31*look_up),
-                                 head_pitch=.19-.43*focused+.17*present+.37*look_up,
-                                 head_turn=.26-.19*present, head_bank=.075*sin(3*t)-.12*surprise,
-                                 left_arm=left, right_arm=right, blink=blink)
+            elif beat and beat.target == name:
+                if beat.action == "jump":
+                    jump = jump_height(dt, .49, .38)
+                elif beat.action == "wave":
+                    wave = weight*(1.+.12*sin(19*dt))
+            inward = -1 if px > 0 else 1
+            free = ArmPose(.12+.24*surprise+.48*jump, .18+.52*surprise,
+                           .16+.72*surprise+2.13*wave+.055*sin(4*phase)+jump)
+            inner = holding if name == receiver else ArmPose(.16+.07*sin(4*phase), .22, .12)
+            blink = max(reaction(phase%2.7, .72, .79, .82, .9),
+                        reaction(wishing, 0., .11, .45, .55))
+            gaze = inward*(.63-.49*present) if star_name else 0.
+            pitch = .19-.43*focused+.17*present+.37*look_up if star_name else 0.
+            if beat and beat.speaker in positions and len(robots) > 1:
+                gaze += weight*(max(-.88, min(.88, positions[beat.speaker]-px))-gaze)
+                pitch *= 1.-weight
+            hands = robot.draw(mesh, V(px, 0, 0), 0, movement=0, jump=jump,
+                               expression=mood.speaking(plan.dialogue.opening(name, t)),
+                               gaze=(gaze, .64-1.22*focused+.36*present+.31*look_up if star_name else 0.),
+                               head_pitch=pitch, head_turn=.41*gaze, head_bank=.075*sin(3*phase)-.12*surprise,
+                               left_arm=inner if inward == 1 else free,
+                               right_arm=free if inward == 1 else inner, blink=blink)
+            if name == receiver:
+                palm = hands[side].point(z=.16+.32*cos(pi/5))
+        if not star_name:
+            mesh.uniforms.update(burst=(0., -100., 0.))
+            return
         if age >= 0:
-            star = hands[1].point(z=.16+.32*cos(pi/5))
+            star = palm
             sparks.emit(mesh.air, age)
         elif age >= -drop.hit_time:
             star = drop.at(age+drop.hit_time)
         else:
-            hover = V(.61+.087*sin(4*t), 3.13+.102*cos(5*t), .62)
+            height = 3.46 if len(robots) > 1 else 3.13
+            hover = V(mark[0]-.04*side+.087*sin(4*t), height+.102*cos(5*t), .62)
             snap = ease(-.87, -drop.hit_time, age)
             star = hover*(1-snap)+V(*drop.origin)*snap
-        kit["star"](mesh, star, .14*sin(t*5)*(1-grip), t, plan.dialogue.opening("star", t), wink=wink)
+        kit["star"](mesh, star, .14*sin(t*5)*(1-grip), t, plan.dialogue.opening(star_name, t), wink=wink)
         mesh.uniforms.update(burst=tuple(star))
+        for frame in plan.flashes:
+            elapsed = t-frame/FPS
+            if -.23 <= elapsed < .48:
+                mesh.uniforms["flash"] = .34*reaction(elapsed, -.23, -.035, .01, .24)
+                radius = .24+3.7*ease(-.18, .48, elapsed)
+                for j in range(44):
+                    angle = j*2.4+elapsed
+                    offset = V(cos(angle), sin(angle), .21*sin(j))*radius
+                    mesh.air.emit(star+offset, .14, sin(pi*(elapsed+.23)/.71)**2, 4, j/44)
         for i in range(12):
             angle = i*2.4+t*.86
             p = star + V(.43*cos(angle), .39*sin(angle), .13*sin(i))
             mesh.air.emit(p, .091, sin(t*3+i)**2, 4, i/12)
         constellation(mesh, star, wishing)
 
-    return replace(kit["cinematic"], length=plan.frames/FPS, shots=cameras(plan),
+    base = kit["cinematic"]
+
+    def rooftop(mesh):
+        base.world(mesh)
+        # The group camera can see below the front lip of the original stage.
+        mesh.box(V(0, -2.2, 0), (17, 4, 5.87), 113)
+
+    locations = {"rooftop": rooftop, "garden": garden, "pier": pier}
+    surfaces = dict(base.lighting.surfaces)
+    for shell in SHELLS.values():
+        surfaces[shell] = surfaces[101]
+    surfaces[203] = surfaces[213] = surfaces[105]
+    shader = Path(__file__).parent/"renderer/shaders/locations.glsl"
+    return replace(base, length=plan.frames/FPS, shots=cameras(plan, positions, mark[0]),
+                   locations=locations, shader=base.shader+"\n"+shader.read_text("utf-8"),
+                   lighting=replace(base.lighting, surfaces=surfaces),
                    animate=animate, cues=tuple(sorted(cues)))

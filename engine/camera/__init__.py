@@ -18,6 +18,7 @@ class Shot:
     fast: tuple = ()
     rush: tuple = ()
     rim: float = 1.0
+    location: str = ""
     spline: object = field(init=False, repr=False)
 
     def __post_init__(self):

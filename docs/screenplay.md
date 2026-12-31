@@ -1,6 +1,6 @@
 # Script to Animation
 
-Work from the checkout in a Python environment with the [engine dependencies](../README.md#render-locally). The preview includes a rooftop set and two characters. Codex can translate a story idea into the text format. The renderer itself reads structured directions and English dialogue.
+Work from the checkout in a Python environment with the [engine dependencies](../README.md#render-locally). Codex can translate a story idea into the text format. The renderer reads structured directions and English dialogue.
 
 ## First movie
 
@@ -16,6 +16,36 @@ Robot [guilty]: Only for half a second.
 
 Run `python -m engine script hello.txt`. The command creates `out/hello/draft/` beside the script. It writes a 540 × 960 movie with effects, a contact sheet, an SRT subtitle file and a JSON timeline. No account is needed. Without a recording, the line is timed by text length and the character uses a resting mouth.
 
+## Cast and locations
+
+The default cast is Robot and Star on the rooftop. A block of `@cast` lines at the start replaces that cast. Names are case-insensitive and start with a letter. Use ASCII letters, digits and underscores. Camera presets are reserved.
+
+```text
+@cast Pip robot teal
+@cast Ruby robot coral
+@cast Nova star
+@location garden
+@camera Pip
+Pip [surprised]: Where are we?
+@camera group
+@jump Ruby
+@location pier
+@flash
+@catch Ruby
+Nova [wink]: One more stop!
+@location rooftop
+@wish Nova
+```
+
+- Declare up to three robots and one gold star. Robots stand left to right in declaration order. Their optional colors default to teal, coral and violet in that order. All declared characters stay in the scene. Each has independent speech timing.
+- Use `@location garden`, `@location pier` or `@location rooftop`. A cut keeps the current camera preset, cast and any held star. Adjacent camera and location changes at the same frame produce one shot. Return to any set by name.
+- Use `@camera group` to frame the cast or `@camera NAME` to focus on one performer. Use `@wave NAME`, `@jump NAME` and `@catch NAME` to direct a robot. The name is optional with just one robot. A catch requires a star.
+- Use `@flash` to emit a short pulse from the star at a cut. It takes no time. Use `@wish` or `@wish NAME` for the star's heart effect. Both effects require a star.
+
+See [Wish Trip](../examples/scripts/wish-trip.txt) for the eight-shot version. Its four optional clips use the same filenames as One Wish. Ruby performs silently. The JSON plan includes the cast, each shot's location, flash frames and action targets.
+
+For Python scenes, pass a mapping of names to static mesh builders as `Scene.locations`. Set `Shot.location` to a key or leave it empty to use `Scene.world`. The renderer uploads each used set once. The animation callback can read `mesh.location`. All sets share the scene shader and material table.
+
 ## Direct the performance
 
 Each line advances the timeline in order. Blank lines and lines beginning with `#` are ignored. Write one direction or one spoken line per line.
@@ -24,7 +54,7 @@ Each line advances the timeline in order. Blank lines and lines beginning with `
 | --- | --- |
 | `Robot [surprised]: Wait, what?!` | Choose neutral, happy, focused, surprised, sleepy, angry or guilty. Omit brackets for neutral. |
 | `Star [wink]: Now make a wish.` | Let the star wink while speaking. Omit brackets for a steady gaze. |
-| `@camera wide` | Choose wide, portrait or sky for subsequent beats. Camera changes take no time. |
+| `@camera wide` | Choose wide, portrait, sky, group or a cast name. Camera changes take no time. |
 | `@wave` or `@jump` | Give the robot a one-second wave or a 0.7-second jump beat. |
 | `@catch` | Catch the floating star and keep it in hand. Use once per script. |
 | `@wish` | Cut to the sky and trace a glowing heart over 2.7 seconds. |

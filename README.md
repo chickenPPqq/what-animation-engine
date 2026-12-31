@@ -10,7 +10,15 @@ After [setup](#render-locally), turn a text script into a vertical movie with on
 python -m engine script examples/scripts/hello.txt
 ```
 
-Open `examples/scripts/out/hello/draft/movie.mp4`. Edit [the dialogue](examples/scripts/hello.txt), swap a camera angle or add a gesture and rerun. This example uses captions and effects without a voice service. The current stage supports Robot and Star on a rooftop.
+Open `examples/scripts/out/hello/draft/movie.mp4`. Edit [the dialogue](examples/scripts/hello.txt), swap a camera angle or add a gesture and rerun. This example uses captions and effects without a voice service.
+
+[Wish Trip](examples/scripts/wish-trip.txt) follows Pip, Ruby and Nova through a flowering garden, a sunset pier and a rooftop. Give each speaker a name, choose who catches the star and switch sets without restarting the action.
+
+```powershell
+python -m engine script examples/scripts/wish-trip.txt --quality preview
+```
+
+Open `examples/scripts/out/wish-trip/preview/movie.mp4`. To include recorded lines, add `--voices examples/star-catch/out/elevenlabs` after providing the [four audio files](#voice-sync-and-sound--v060).
 
 The [screenplay guide](docs/screenplay.md) covers directions, local recordings, render quality and the [Codex skill](.agents/skills/what-screenplay/SKILL.md). Try [One Wish](examples/scripts/one-wish.txt) to make a constellation out of sparks.
 

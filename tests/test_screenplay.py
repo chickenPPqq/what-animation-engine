@@ -7,11 +7,77 @@ import numpy as np
 from scipy.io.wavfile import write
 
 from engine.camera import project
+from engine.core import Mesh
 from engine.rooftop import stage
 from engine.screenplay import compile_script, produce
 
 
 class ScreenplayTests(unittest.TestCase):
+    def test_named_cast_location_changes_and_return(self):
+        script = """@cast A robot
+@cast B robot coral
+@cast C robot violet
+@cast Light star
+@location garden
+@camera A
+A: Go!
+@location pier
+@camera group
+@catch C
+@wave B
+@location garden
+@flash
+@camera Light
+Light [wink]: Hi!"""
+        plan = compile_script(script)
+        scene = stage(plan)
+        self.assertEqual([s.location for s in scene.shots], ["garden", "pier", "garden"])
+        self.assertEqual([name for f, name in plan.cuts], ["a", "group", "light"])
+        self.assertEqual(plan.beats[1].target, "c")
+        self.assertEqual(plan.beats[2].target, "b")
+        self.assertEqual(plan.flashes, [plan.cuts[-1][0]])
+        for location, material in [("garden", 203), ("pier", 213), ("rooftop", 105)]:
+            m = Mesh()
+            scene.locations[location](m)
+            verts, _ = m.pack()
+            self.assertIn(material, verts[:, 9])
+            self.assertTrue(np.isfinite(verts).all())
+        for frame in [plan.cuts[1][0]-1, plan.cuts[1][0], plan.frames-1]:
+            shot = scene.shot(frame)
+            self.assertEqual(plan.location_at(frame), shot.location)
+            mesh = scene.geometry(frame/30, project(shot.spline(frame/30))[0], shot)
+            verts, _ = mesh.pack()
+            self.assertTrue({101, 121, 122, 106}.issubset(set(verts[:, 9])))
+            # C is the rightmost robot. The star stays in C's inner hand.
+            self.assertGreater(mesh.uniforms["burst"][0], 1.)
+
+    def test_named_voice_isolation(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root/"line.wav", 24000, np.full(12000, 2200, dtype=np.int16))
+            plan = compile_script("@cast Pip robot\n@cast Ruby robot\n@cast Nova star\n"
+                                  "Pip <line.wav>: Hey\nRuby <line.wav>: Hi\nNova <line.wav>: Bye", root)
+            for beat in plan.beats:
+                for name in plan.cast:
+                    value = plan.dialogue.opening(name, beat.start+.21)
+                    self.assertEqual(value > .9, name == beat.speaker)
+
+    def test_partial_cast(self):
+        for script, present, absent in [("@cast Ada robot\n@wave", 101, 106),
+                                        ("@cast Skyler star\n@wish", 106, 101)]:
+            scene = stage(compile_script(script))
+            vertices, _ = scene.geometry(.1, (0, 1, 6), scene.shots[0]).pack()
+            self.assertIn(present, vertices[:, 9])
+            self.assertNotIn(absent, vertices[:, 9])
+
+    def test_invalid_cast_and_sets(self):
+        for bad in ["@location moon", "@cast A robot\n@cast a star", "@cast wide robot",
+                    "@cast Bob robot blue", "@cast Bob robot\n@catch", "@cast A star\n@jump A",
+                    "@cast A robot\n@cast B robot\n@jump", "Robot: Hi\n@cast A robot",
+                    "@cast A star\n@cast B star", "@cast A robot\n@flash", "@wave Nobody"]:
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "Line"):
+                compile_script(bad+"\n@pause 1")
+
     def test_edit_and_retime(self):
         script = "Robot [happy]: Hey!\n@camera portrait\nStar [wink]: Hi!"
         plan = compile_script(script)
@@ -58,7 +124,7 @@ class ScreenplayTests(unittest.TestCase):
             self.assertFalse((folder/"movie.mp4").exists())
 
     def test_stage_geometry(self):
-        for name in ("one-wish", "hello"):
+        for name in ("one-wish", "hello", "wish-trip"):
             script = Path(__file__).resolve().parents[1]/"examples/scripts"/(name+".txt")
             plan = compile_script(script.read_text("utf-8"))
             scene = stage(plan)

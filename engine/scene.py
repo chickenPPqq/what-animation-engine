@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .camera import Shot
 from .characters import CharacterSpec
@@ -22,8 +22,12 @@ class Scene:
     signs: tuple = ()
     shader: str = ""
     lighting: CinematicLighting | None = None
+    locations: dict[str, Callable] = field(default_factory=dict)
 
     def __post_init__(self):
+        for shot in self.shots:
+            if shot.location and shot.location not in self.locations:
+                raise ValueError(f"Unknown location {shot.location!r}")
         if self.fps != 30 or self.audio_start < 0:
             raise ValueError("Use 30 fps and a nonnegative audio_start")
         starts = [round(x.start * self.fps) for x in self.shots] + [round(self.length * self.fps)]
@@ -53,6 +57,7 @@ class Scene:
         m = Mesh()
         m.eye = eye
         m.shot = shot.name
+        m.location = shot.location
         m.air = Air()
         m.uniforms = dict(tm=t, normalBlend=0.61, glint=-10.0, flash=0.0, burst=(0.0, 0.0, 0.0))
         self.animate(m, t)
