@@ -2,7 +2,9 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
-## Motion System · v1.2.0 preview
+## Motion System · v1.2.0
+
+[Watch Special Delivery](docs/img/special-delivery.mp4) · 14.6 seconds · 1080 × 1920 · Eight shots with captions and sound effects
 
 [Special Delivery](examples/scripts/special-delivery.txt) uses a continuous walk, a pickup, a run and a two-person birthday surprise. Render it locally after [setup](#render-locally).
 
