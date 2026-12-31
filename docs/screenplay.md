@@ -55,6 +55,8 @@ Each line advances the timeline in order. Blank lines and lines beginning with `
 | `Robot [surprised]: Wait, what?!` | Choose neutral, happy, focused, surprised, sleepy, angry or guilty. Omit brackets for neutral. |
 | `Star [wink]: Now make a wish.` | Let the star wink while speaking. Omit brackets for a steady gaze. |
 | `@camera wide` | Choose wide, portrait, sky, group, establish or a cast name. Camera changes take no time. |
+| `@shoulder Jet Ivy` | Look past Jet at Ivy from the foreground actor's shoulder. |
+| `@lens snap 1.5 0.25` | Magnify the current view by 1.5 over a quarter second. See [camera moves](camera.md) for dolly, shake, whip and focus. |
 | `@wave` or `@jump` | Give the robot a one-second wave or a 0.7-second jump beat. |
 | `@catch` | Catch the floating star and keep it in hand. Use once per script. |
 | `@wish` | Cut to the sky and trace a glowing heart over 2.7 seconds. |

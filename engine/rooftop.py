@@ -8,7 +8,7 @@ from .animation.acting import ArmPose, expression
 from .animation.motion import jump_height, reaction
 from .animation.performance import Reach, body_at
 from .animation.props import Props
-from .camera import Shot
+from .camera import Move, Shot, shoulder
 from .characters.human import Human
 from .core import V, ease
 from .effects.sparks import SparkBurst
@@ -43,11 +43,22 @@ def cameras(plan, positions, star_x):
         aim = x+max(-.18, min(.18, star_x-x))
         views[name] = [((x*.76-.26, 2.3, 5.64), (aim, 2.48, 0), 39),
                        ((x*.76+.12, 2.47, 5.13), (aim, 2.53, 0), 39)]
+    def head(name, t):
+        look = plan.cast[name].look
+        if not look:
+            return (positions[name], 2.48, 0.)
+        pose = body_at(plan.beats, name, t, look.height)
+        return (positions[name], 2.49+2.3*(look.height-1)-.45*pose.seat, pose.z-.45*pose.seat)
+
     shots = []
     for i, (frame, kind) in enumerate(plan.cuts):
         end = plan.cuts[i+1][0] if i+1 < len(plan.cuts) else plan.frames
         location = plan.location_at(frame)
-        if kind in views:
+        if kind.startswith("shoulder-"):
+            _, near, far = kind.split("-")
+            side = 1 if positions[near] < positions[far] else -1
+            a = b = shoulder(head(near, frame/FPS), head(far, frame/FPS), side)
+        elif kind in views:
             a, b = views[kind]
         else:  # The star can be in free flight or held at chest height.
             a = ((star_x-.2, 2.53, 5.42), (star_x, 2.85, .6), 39)
@@ -85,7 +96,14 @@ def cameras(plan, positions, star_x):
                     eye = (x+.65-.86*u, 2.21-.29*body.seat, z+6.82-.37*u)
                     aim = (x-.44*x, 2.03-.42*body.seat, z)
                 keys.append((f/FPS, eye, aim, 42))
+        moves = []
+        for f, effect, value, duration in plan.lens:
+            if frame <= f < end:
+                if effect == "whip":
+                    value = head(value, min(f/FPS+duration, end/FPS))
+                moves.append(Move(effect, f/FPS, duration, value))
         shots.append(Shot(f"{kind}-{i+1}", frame/FPS, keys, shadow=((0, 1, 0), 8),
+                          moves=tuple(moves), aperture=2.2 if kind.startswith("shoulder-") else 1.,
                           location=location, light="dusk" if location == "pier" else "noon"))
     return shots
 

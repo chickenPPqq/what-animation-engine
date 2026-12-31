@@ -1,0 +1,23 @@
+# Camera rehearsal
+@cast Jet human jet
+@cast Ivy human ivy
+@location garden
+@camera group
+@lens dolly 1.4 1.0
+@pause 1.2
+@shoulder Jet Ivy
+Ivy [angry]: You saw it too?
+@camera Jet
+@lens snap 1.5 .22
+Jet [surprised]: The bird?
+@lens whip Ivy .38
+@sound pass
+@pause .5
+@lens shake .65 .55
+@sound thump
+Ivy [angry]: My lunch!
+@camera portrait
+@lens focus 2.4 .65
+@pause .86
+@lens focus 10 .72
+@pause 1.1

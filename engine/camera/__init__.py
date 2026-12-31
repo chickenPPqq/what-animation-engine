@@ -5,6 +5,7 @@ from scipy.spatial.transform import Rotation
 
 from ..core import roll, smooth, unit, up
 from ..lighting import SUNS
+from .cinematic import Move, direct, optics, shoulder
 
 
 @dataclass
@@ -19,6 +20,8 @@ class Shot:
     rush: tuple = ()
     rim: float = 1.0
     location: str = ""
+    moves: tuple[Move, ...] = ()
+    aperture: float = 1.
     spline: object = field(init=False, repr=False)
 
     def __post_init__(self):
@@ -30,7 +33,13 @@ class Shot:
             if np.linalg.norm(d[[0, 2]]) < 1e-8 or not 0 < f < 180:
                 raise ValueError("Aim away from the vertical camera axis and use 0 < FOV < 180")
             rows.append([t, *p, *unit(d), np.linalg.norm(d), f, b[0] if b else 0])
-        self.spline = smooth(rows, self.sd)
+        if not 0 <= self.aperture <= 4:
+            raise ValueError("Aperture must be between 0 and 4")
+        self.moves = tuple(sorted(self.moves, key=lambda move: move.start))
+        self.spline = direct(smooth(rows, self.sd), self.moves)
+
+    def focus_at(self, t, distance):
+        return optics(self.moves, t, distance)
 
 
 def project(a):

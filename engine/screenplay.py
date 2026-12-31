@@ -1,5 +1,5 @@
 """Compile a text screenplay to a frame-aligned plan without executing user code."""
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 import json
 from math import ceil, isfinite
 from pathlib import Path
@@ -7,6 +7,7 @@ import re
 
 from .animation.acting import expression
 from .audio.dialogue import Dialogue
+from .camera import Move
 from .characters.human import Look, parse_look
 from .environments.layout import DEFAULTS, Item, Layout
 
@@ -61,6 +62,7 @@ class Plan:
     locations: list
     flashes: list
     layouts: dict[str, Layout]
+    lens: list = field(default_factory=list)
 
     def location_at(self, frame):
         return next(name for start, name in reversed(self.locations) if start <= frame)
@@ -88,6 +90,7 @@ class Plan:
         data = dict(fps=FPS, frames=self.frames,
                     sets={k: asdict(v) for k, v in self.layouts.items()},
                     flashes=self.flashes,
+                    lens=self.lens,
                     cast={k: asdict(v) for k, v in self.cast.items()},
                     shots=[dict(frame=f, camera=kind, location=self.location_at(f)) for f, kind in self.cuts],
                     sounds=[dict(seconds=round(t, 6), effect=kind) for t, kind in scene.cues],
@@ -115,6 +118,7 @@ def compile_script(source, voices=None, *, recordings=None):
     cast = {}
     locations = [(0, "rooftop")]
     layouts = {}
+    lens = []
     flashes = []
     started = False
     if voices is not None:
@@ -206,6 +210,25 @@ def compile_script(source, voices=None, *, recordings=None):
                     continue
                 if name == "camera" and (arg in CAMERAS or arg in cast):
                     camera(arg)
+                    continue
+                if name == "shoulder":
+                    near, far = arg.split()
+                    if near == far:
+                        raise ValueError("Choose two distinct actors")
+                    for person in (near, far):
+                        target("human or robot", person)
+                    camera(f"shoulder-{near}-{far}")
+                    continue
+                if name == "lens":
+                    kind, value, seconds = arg.split()
+                    duration = float(seconds)
+                    if kind == "whip":
+                        value = target("human or robot", value)
+                        Move(kind, cursor/FPS, duration, (0, 0, 0))
+                    else:
+                        value = float(value)
+                        Move(kind, cursor/FPS, duration, value)
+                    lens.append((cursor, kind, value, duration))
                     continue
                 if name == "sound" and arg in ("click", "pass", "wind", "spark", "catch", "chime", "thump"):
                     cues.append((cursor/FPS, arg))
@@ -332,7 +355,8 @@ def compile_script(source, voices=None, *, recordings=None):
             raise ValueError(f"Line {number}: {exc}") from exc
     if not beats:
         raise ValueError("The screenplay needs dialogue or an action")
-    if cuts[-1][0] == cursor or cursor in flashes or any(t >= cursor/FPS for t, _ in cues):
+    if (cuts[-1][0] == cursor or cursor in flashes or any(t >= cursor/FPS for t, _ in cues)
+            or any(f == cursor for f, *_ in lens)):
         raise ValueError("Add a line, action or pause after the final direction")
     dialogue = Dialogue(cursor/FPS)
     for speaker, start, pcm in clips:
@@ -340,7 +364,7 @@ def compile_script(source, voices=None, *, recordings=None):
     for _, key in locations:
         if key in DEFAULTS:
             layouts[key] = DEFAULTS[key]
-    return Plan(beats, cuts, sorted(cues), cursor, dialogue, cast, locations, flashes, layouts)
+    return Plan(beats, cuts, sorted(cues), cursor, dialogue, cast, locations, flashes, layouts, lens)
 
 
 def produce(path, voices, quality, width, plan_only, no_captions):

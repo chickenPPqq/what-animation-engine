@@ -282,7 +282,8 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
         self.ct.build_mipmaps()
         self.ct.use(5)
         blur = 0.49 + 0.46 * ease(12, 3, focus)
-        _set_uniform(self.post, weight=weight, focus=focus, blur=blur, **args)
+        _set_uniform(self.post, weight=weight, focus=self.current.focus_at(t, focus),
+                     blur=blur*self.current.aperture, **args)
         ctx.enable(gl.BLEND)
         ctx.blend_func = gl.ONE, gl.ONE
         self.fx.render(vertices=3)
