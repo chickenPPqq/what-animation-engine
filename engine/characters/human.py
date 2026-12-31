@@ -106,7 +106,8 @@ class Human:
 
     def draw(self, mesh, origin, distance=0., *, expression="happy", blink=0.,
              head_turn=0., head_bank=0., head_pitch=0., gaze=(0., 0.),
-             left_arm=None, right_arm=None, jump=0., movement=0., yaw=0., body_pose=None, actor=""):
+             left_arm=None, right_arm=None, jump=0., movement=0., yaw=0., body_pose=None, actor="",
+             face_time=0.):
         style = self.look
         skin, dye, top, pants, accent = (int(getattr(style, k), 16) for k in COLORS)
         root = origin+V(0, jump, 0)
@@ -207,22 +208,36 @@ class Human:
             forearm(0, 0, 0, (.292, .259, .336), skin, SKIN, edge=.081)
             forearm(-s*.136, -.008, .089, (.067, .092, .084), skin, SKIN, ball=True)
 
-        head = frame@rot(head_turn)@roll(head_bank)@tilt(-head_pitch)
+        mood = face_pose(expression)
+        tremor = mood.tremble*sin(31*face_time)
+        head = frame@rot(head_turn)@roll(head_bank+mood.bank+.015*tremor)@tilt(-head_pitch)
         face = parts(chest+frame@V(0, .998, 0), head)
         face(0, 0, 0, (1.14, 1.034, .974), skin, SKIN, edge=.205)
-        mood = face_pose(expression)
         gx, gy = gaze
+        gx = max(-1., min(1., gx+mood.glance))
         for s in (-1, 1):
             face(s*.562, -.073, 0, (.101, .138, .103), skin, SKIN, ball=True)
             x = s*.212+.047*gx
             y = -.026+.048*gy
-            h = mood.eye_height*.55*(1-blink)+.013*blink
-            face(x, y, .49, (.057, h, .027), INK, DETAIL, angle=s*mood.squint, ball=True)
+            closed = max(blink, mood.wink if s == 1 else 0.)
+            h = mood.eye_height*.55*(1-closed)+.013*closed
+            face(x, y, .49, (.057+.021*closed, h, .027), INK, DETAIL, angle=s*mood.squint, ball=True)
             if h > .05:
                 face(x-.014, y+h*.38, .515, (.018, .021, .009), WHITE, SHINE, ball=True)
-            face(s*.222, .145+.025*gy, .491, (.163, .036, .024),
-                 dye, DETAIL, angle=s*(mood.brow-.08), edge=.011)
-            face(s*.299, -.143, .488, (.069, .027, .008), 0xE67565, DETAIL, ball=True)
+            face(s*.222, .145+.025*gy+mood.brow_lift+s*mood.asymmetry, .491,
+                 (.163, .036, .024), dye, DETAIL, angle=s*(mood.brow-.08)+3*mood.asymmetry, edge=.011)
+            face(s*.299, -.143, .488, (.069+.056*mood.blush, .027+.033*mood.blush, .008),
+                 0xE67565, DETAIL, ball=True)
+            if mood.blush > .02:
+                for j in (-1,0,1):
+                    face(s*.30+j*.042, -.144, .498, (.008,.031*mood.blush,.005),
+                         0xDB3C50, DETAIL, angle=-.38, ball=True)
+            if mood.tears > .01:
+                length = mood.tears*(.26+.065*sin(10*face_time+s))
+                r = mood.tears
+                face(x, y-.031-length/2, .505, (.038*r,length*.58,.023*r), 0x32B9F5, SHINE, ball=True)
+                face(x, y-.031-length, .505, (.044*r,.057*r,.033*r), 0x32B9F5, SHINE, ball=True)
+                face(x-.012*r, y-.03-length, .505+.03*r, (.012*r,.016*r,.006*r), WHITE, SHINE, ball=True)
             if style.gear == "glasses":
                 face(s*.49, -.005, .53, (.206, .037, .034), INK, DETAIL)
                 face(s*.585, -.005, .23, (.029, .048, .62), INK, DETAIL)
@@ -233,10 +248,22 @@ class Human:
                          (.031, .066, .034), INK, DETAIL, angle=a)
         if style.gear == "glasses":
             face(0, .013, .545, (.099, .031, .03), INK, DETAIL)
-        for j in range(-6, 7):
-            u = j/6
-            face(u*mood.mouth_width*.56, -.234+mood.corners*u*u, .493,
-                 (.022, .5*mood.mouth_height*(1-.34*u*u), .014), INK, DETAIL, ball=True)
+        if mood.sweat > .01:
+            phase = (.4+face_time*.93) % 1.
+            drop = .153-.27*phase**2
+            r = max(.0001, mood.sweat*sin(pi*phase)**.5)
+            face(.404, drop, .501, (.044*r,.081*r,.032*r), 0x36C5FF, SHINE, ball=True)
+            face(.391, drop+.014*r, .501+.031*r, (.012*r,.024*r,.006*r), WHITE, SHINE, ball=True)
+        for j in range(-10, 11):
+            u = j/10
+            x = u*mood.mouth_width*.56
+            y = -.234+mood.corners*u*u+mood.smirk*u+.009*tremor*cos(6*u)
+            half = .5*mood.mouth_height*(1-.56*u*u)
+            face(x, y, .493, (.019, half, .014), INK, DETAIL, ball=True)
+            if mood.grin > .02 and abs(j) < 9:
+                face(x, y+half*.54, .507, (.017, .018*mood.grin, .008), WHITE, DETAIL, ball=True)
+                if abs(j) < 6:
+                    face(x, y-half*.56, .507, (.017,.021*mood.grin,.008), 0xF34567, DETAIL, ball=True)
         if style.hair != "shaved":
             face(0, .42, -.029, (1.234, .42, 1.065), dye, HAIR, edge=.173)
             face(0, .09, -.384, (1.156, .794, .397), dye, HAIR, edge=.136)

@@ -2,6 +2,19 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
+## Facial Expressions & Emotions · v1.6.0 preview
+
+Direct a silent reaction, carry it across a cut and fade back to the actor's usual expression. Pick from 16 facial poses in Character Creator or use [emotion cues](docs/emotions.md) in a screenplay.
+
+After [setup](#render-locally), try **Not Spicy!** from the checkout. Jet takes a bite of a chili and tries to keep a straight face.
+
+```powershell
+python -m examples.not-spicy.render --mode stills
+python -m examples.not-spicy.render --mode preview
+```
+
+Open `examples/not-spicy/out/stills/Expressions.jpg` for the full set of faces and `examples/not-spicy/out/preview/Not-Spicy.mp4` for the performance. The demo uses captions and local effects with no voice service.
+
 ## Cinematic Camera System · v1.5.0
 
 [Watch The Last Slice side by side](docs/img/the-last-slice.mp4) · 9.6 seconds · 1440 × 1440 · Static wide vs. cinematic camera

@@ -52,7 +52,8 @@ Each line advances the timeline in order. Blank lines and lines beginning with `
 
 | Input | Result |
 | --- | --- |
-| `Robot [surprised]: Wait, what?!` | Choose neutral, happy, focused, surprised, sleepy, angry or guilty. Omit brackets for neutral. |
+| `Robot [surprised]: Wait, what?!` | Apply a [facial pose](emotions.md) to this line. Omit brackets for neutral. |
+| `@emotion Jet nervous .25 .8` | Fade to 80% nervous over 0.25 seconds. The pose persists across cuts. Use `@emotion Jet reset` to release it. |
 | `Star [wink]: Now make a wish.` | Let the star wink while speaking. Omit brackets for a steady gaze. |
 | `@camera wide` | Choose wide, portrait, sky, group, establish or a cast name. Camera changes take no time. |
 | `@shoulder Jet Ivy` | Look past Jet at Ivy from the foreground actor's shoulder. |

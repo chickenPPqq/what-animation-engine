@@ -33,7 +33,7 @@ def pose(mesh, look, yaw=0., mood="happy", t=0., wave=0., jump=0., color=0., tur
     mesh.uniforms.update(burst=(0., -100., 0.), studioTone=color)
     left = ArmPose(.09+.4*jump, .24+.38*wave, .17+2.23*wave+.035*sin(t*4)+jump)
     right = ArmPose(.17+.61*jump, .32+.055*sin(4*t), .16+.05*cos(t*4)+1.3*jump)
-    Human(look).draw(mesh, V(0, 0, 0), yaw=yaw, expression=mood,
+    Human(look).draw(mesh, V(0, 0, 0), yaw=yaw, expression=mood, face_time=t,
                      blink=reaction(t%2.6, 1.12, 1.2, 1.23, 1.32),
                      head_turn=turn, head_bank=.059*sin(t*3.8)-wave*.12,
                      left_arm=left, right_arm=right, jump=jump)

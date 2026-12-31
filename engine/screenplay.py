@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from .animation.acting import expression
+from .animation.emotions import Emotion
 from .audio.dialogue import Dialogue
 from .camera import Move
 from .characters.human import Look, parse_look
@@ -63,6 +64,7 @@ class Plan:
     flashes: list
     layouts: dict[str, Layout]
     lens: list = field(default_factory=list)
+    emotions: dict[str, list[Emotion]] = field(default_factory=dict)
 
     def location_at(self, frame):
         return next(name for start, name in reversed(self.locations) if start <= frame)
@@ -85,12 +87,13 @@ class Plan:
                                    hold=0., height=.786, phrase=True))
         return result
 
-    def write(self, folder, scene):
+    def write(self, folder, scene, *, captions=None):
         folder.mkdir(parents=True, exist_ok=True)
         data = dict(fps=FPS, frames=self.frames,
                     sets={k: asdict(v) for k, v in self.layouts.items()},
                     flashes=self.flashes,
                     lens=self.lens,
+                    emotions={k: [asdict(cue) for cue in v] for k,v in self.emotions.items()},
                     cast={k: asdict(v) for k, v in self.cast.items()},
                     shots=[dict(frame=f, camera=kind, location=self.location_at(f)) for f, kind in self.cuts],
                     sounds=[dict(seconds=round(t, 6), effect=kind) for t, kind in scene.cues],
@@ -102,7 +105,7 @@ class Plan:
             return f"{minutes//60:02}:{minutes%60:02}:{ms//1000:02},{ms%1000:03}"
 
         srt = "".join(f"{i}\n{stamp(c['s'])} --> {stamp(c['e'])}\n{c['w']}\n\n"
-                      for i, c in enumerate(self.captions(), 1))
+                      for i, c in enumerate(self.captions() if captions is None else captions, 1))
         (folder/"captions.srt").write_text(srt, "utf-8")
 
 
@@ -119,6 +122,7 @@ def compile_script(source, voices=None, *, recordings=None):
     locations = [(0, "rooftop")]
     layouts = {}
     lens = []
+    emotions = {}
     flashes = []
     started = False
     if voices is not None:
@@ -210,6 +214,17 @@ def compile_script(source, voices=None, *, recordings=None):
                     continue
                 if name == "camera" and (arg in CAMERAS or arg in cast):
                     camera(arg)
+                    continue
+                if name == "emotion":
+                    args = arg.split()
+                    if not 2 <= len(args) <= 4:
+                        raise ValueError("Use @emotion ACTOR NAME [FADE] [STRENGTH]")
+                    person = target("human or robot", args[0])
+                    cue = Emotion(person, cursor/FPS, args[1], *map(float, args[2:]))
+                    track = emotions.setdefault(person, [])
+                    if track and track[-1].start == cue.start:
+                        track.pop()
+                    track.append(cue)
                     continue
                 if name == "shoulder":
                     near, far = arg.split()
@@ -356,7 +371,8 @@ def compile_script(source, voices=None, *, recordings=None):
     if not beats:
         raise ValueError("The screenplay needs dialogue or an action")
     if (cuts[-1][0] == cursor or cursor in flashes or any(t >= cursor/FPS for t, _ in cues)
-            or any(f == cursor for f, *_ in lens)):
+            or any(f == cursor for f, *_ in lens)
+            or any(track[-1].start == cursor/FPS for track in emotions.values())):
         raise ValueError("Add a line, action or pause after the final direction")
     dialogue = Dialogue(cursor/FPS)
     for speaker, start, pcm in clips:
@@ -364,7 +380,8 @@ def compile_script(source, voices=None, *, recordings=None):
     for _, key in locations:
         if key in DEFAULTS:
             layouts[key] = DEFAULTS[key]
-    return Plan(beats, cuts, sorted(cues), cursor, dialogue, cast, locations, flashes, layouts, lens)
+    return Plan(beats, cuts, sorted(cues), cursor, dialogue, cast, locations, flashes, layouts,
+                lens, emotions)
 
 
 def produce(path, voices, quality, width, plan_only, no_captions):

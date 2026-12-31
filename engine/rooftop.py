@@ -5,6 +5,7 @@ from pathlib import Path
 from runpy import run_path
 
 from .animation.acting import ArmPose, expression
+from .animation.emotions import emotion_at
 from .animation.motion import jump_height, reaction
 from .animation.performance import Reach, body_at
 from .animation.props import Props
@@ -177,7 +178,7 @@ def stage(plan):
             dt = t-beat.start
             u = dt/(beat.end-beat.start)
             weight = reaction(u, 0., .16, .77, 1.)
-            if beat.action == "wink":
+            if beat.action == "wink" and beat.speaker == star_name:
                 wink = reaction(u, .14, .21, .32, .4)
             elif beat.action == "wish":
                 wishing = dt
@@ -248,8 +249,13 @@ def stage(plan):
                     jump = 0.
                 if not (beat and beat.speaker == name):
                     mood = mood.blend("happy", .82 if name in reach else .38)
+            mood = emotion_at(plan.emotions.get(name, ()), t, mood)
+            if isinstance(actor, Human):
+                options["face_time"] = t
+            if beat and beat.speaker == name and name in plan.dialogue.tracks:
+                mood = mood.speaking(plan.dialogue.opening(name, t))
             hands = actor.draw(mesh, V(px, 0, z), 0, movement=0, jump=jump,
-                               expression=mood.speaking(plan.dialogue.opening(name, t)),
+                               expression=mood,
                                gaze=(gaze, .64-1.22*focused+.36*present+.31*look_up if star_name else 0.),
                                head_pitch=pitch, head_turn=.41*gaze, head_bank=.075*sin(3*phase)-.12*surprise,
                                left_arm=arms[1], right_arm=arms[-1], blink=blink, **options)

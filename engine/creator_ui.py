@@ -8,6 +8,7 @@ from tkinter import colorchooser, filedialog, messagebox, ttk
 
 from PIL import Image, ImageTk
 
+from .animation.acting import EXPRESSIONS
 from .characters.human import CHOICES, COLORS, PRESETS, Look, parse_look
 from .creator import fitting_room, pose
 from .renderer import Renderer
@@ -23,8 +24,11 @@ def declaration(name, look):
     return look.declaration(name)
 
 
-def preview_script(name, look):
-    return declaration(name, look)+"\n@location garden\n@camera group\n@wave "+name+"\n@jump "+name+"\n"
+def preview_script(name, look, mood="happy"):
+    if mood not in EXPRESSIONS:
+        raise ValueError("Choose a known expression")
+    return (declaration(name, look)+"\n@location garden\n@camera group\n"
+            f"@emotion {name} {mood} 0\n@wave {name}\n@jump {name}\n")
 
 
 def read_character(source):
@@ -36,6 +40,15 @@ def read_character(source):
     look = parse_look([opt.lower() for opt in options])
     declaration(name, look)
     return name, look
+
+
+def saved_mood(source, name):
+    # Read the first matching facial cue without running screenplay commands.
+    for line in source.lower().splitlines():
+        parts = line.split()
+        if parts[:2] == ["@emotion", name.lower()] and len(parts) >= 3:
+            return parts[2] if parts[2] in EXPRESSIONS else "happy"
+    return "happy"
 
 
 class Editor:
@@ -100,8 +113,7 @@ class Editor:
             self.buttons[key] = btn
         label("Expression", 13)
         ttk.Combobox(panel, textvariable=self.mood, state="readonly", font=("Segoe UI", 10),
-                     values=("happy", "surprised", "focused", "angry", "neutral", "guilty",
-                             "sleepy")).grid(row=13, column=1, sticky="ew")
+                     values=EXPRESSIONS).grid(row=13, column=1, sticky="ew")
         footer = tk.Frame(panel, bg=PANEL)
         footer.grid(row=14, column=0, columnspan=2, pady=(12, 0), sticky="ew")
         for title, fn in [("Front", lambda: self.yaw.set(0)), ("Copy cast", self.copy),
@@ -129,7 +141,10 @@ class Editor:
         file = filedialog.askopenfilename(parent=self.root, filetypes=[("Screenplay", "*.txt")])
         if file:
             try:
-                self.apply(*read_character(Path(file).read_text("utf-8-sig")))
+                source = Path(file).read_text("utf-8-sig")
+                name, look = read_character(source)
+                self.apply(name, look)
+                self.mood.set(saved_mood(source, name))
             except (ValueError, OSError) as exc:
                 messagebox.showerror("Open failed", str(exc))
 
@@ -181,7 +196,7 @@ class Editor:
 
     def save(self):
         try:
-            source = preview_script(self.name.get(), self.look())
+            source = preview_script(self.name.get(), self.look(), self.mood.get())
         except ValueError as exc:
             return messagebox.showerror("Character name", str(exc))
         folder = Path("stories")

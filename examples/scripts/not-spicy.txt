@@ -1,0 +1,33 @@
+# Not Spicy! Facial performance track for the studio demo.
+@cast Jet human jet
+@location garden
+@camera Jet
+@emotion Jet smug 0
+@pause .7
+@emotion Jet wink .13
+@sound chime
+@pause .4
+@emotion Jet focused .21
+@pause .5
+@emotion Jet surprised .12
+@sound pass
+@pause .3
+@emotion Jet happy .12
+@sound click
+@pause .8
+@emotion Jet suspicious .31
+@pause .9
+@emotion Jet nervous .25
+@sound thump
+@pause 1.1
+@emotion Jet embarrassed .18
+@pause .9
+@emotion Jet terrified .14
+@sound thump
+@pause .7
+@emotion Jet crying .21
+@sound pass
+@pause 1.6
+@emotion Jet terrified .12
+@sound thump
+@pause 1.1
