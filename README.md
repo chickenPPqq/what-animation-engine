@@ -2,7 +2,9 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
-## Cinematic Camera System · v1.5.0 preview
+## Cinematic Camera System · v1.5.0
+
+[Watch The Last Slice side by side](docs/img/the-last-slice.mp4) · 9.6 seconds · 1440 × 1440 · Static wide vs. cinematic camera
 
 [The Last Slice](docs/camera.md) compares a fixed master shot with an eight-shot edit. Both use the same 288 frames of action and the same sound cues. After [setup](#render-locally), run these commands from the checkout.
 
