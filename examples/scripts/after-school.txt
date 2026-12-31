@@ -1,0 +1,26 @@
+# After School
+@cast Jet human jet
+@set lesson classroom day
+@set downtown street night
+@set lounge home night
+@place lounge plant -1.78 -2.04 0
+
+@location lesson
+@camera establish
+@sound chime
+@pause 1.7
+@camera Jet
+Jet [surprised]: It's already five?!
+@location downtown
+@camera establish
+@sound pass
+@run Jet 5
+@camera wide
+@pause 1
+@location lounge
+@camera establish
+@sound click
+@wave Jet
+@pause 1
+@camera wide
+Jet [happy]: Home at last!

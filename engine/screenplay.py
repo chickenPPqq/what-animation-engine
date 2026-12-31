@@ -1,5 +1,5 @@
 """Compile a text screenplay to a frame-aligned plan without executing user code."""
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import json
 from math import ceil, isfinite
 from pathlib import Path
@@ -8,12 +8,13 @@ import re
 from .animation.acting import expression
 from .audio.dialogue import Dialogue
 from .characters.human import Look, parse_look
+from .environments.layout import DEFAULTS, Item, Layout
 
 FPS = 30
 IDENTIFIER = r"[a-z][a-z0-9_]*"
 LINE = re.compile(rf"({IDENTIFIER})\s*(?:\[(\w+)\])?\s*(?:<([\w.-]+)>)?\s*:\s*(.+)", re.I)
-CAMERAS = ("portrait", "wide", "sky", "group")
-LOCATIONS = ("rooftop", "garden", "pier")
+CAMERAS = ("portrait", "wide", "sky", "group", "establish")
+LOCATIONS = ("rooftop", "garden", "pier", *DEFAULTS)
 SHELLS = {"teal": 101, "coral": 121, "violet": 122}
 DURATIONS = {"wave": 30, "jump": 21, "catch": 26, "wish": 81}
 
@@ -59,6 +60,7 @@ class Plan:
     cast: dict[str, Role]
     locations: list
     flashes: list
+    layouts: dict[str, Layout]
 
     def location_at(self, frame):
         return next(name for start, name in reversed(self.locations) if start <= frame)
@@ -84,6 +86,7 @@ class Plan:
     def write(self, folder, scene):
         folder.mkdir(parents=True, exist_ok=True)
         data = dict(fps=FPS, frames=self.frames,
+                    sets={k: asdict(v) for k, v in self.layouts.items()},
                     flashes=self.flashes,
                     cast={k: asdict(v) for k, v in self.cast.items()},
                     shots=[dict(frame=f, camera=kind, location=self.location_at(f)) for f, kind in self.cuts],
@@ -110,6 +113,7 @@ def compile_script(source, voices=None):
     opened = False
     cast = {}
     locations = [(0, "rooftop")]
+    layouts = {}
     flashes = []
     started = False
     if voices is not None:
@@ -137,6 +141,26 @@ def compile_script(source, voices=None):
         if not line or line.startswith("#"):
             continue
         try:
+            parts = line.lower().split()
+            if parts[0] in ("@set", "@place"):
+                if started:
+                    raise ValueError("Declare sets and props before the first shot")
+                if parts[0] == "@set":
+                    if len(parts) not in (4, 5) or (len(parts) == 5 and parts[4] != "empty"):
+                        raise ValueError("Use @set NAME THEME LIGHT [empty]")
+                    key, theme, light = parts[1:4]
+                    if not re.fullmatch(IDENTIFIER, key) or key in LOCATIONS or key in layouts:
+                        raise ValueError("Use a unique, non-reserved set name")
+                    if theme not in DEFAULTS:
+                        raise ValueError("Unknown set template")
+                    layouts[key] = Layout(theme, light, () if len(parts)==5 else DEFAULTS[theme].items)
+                else:
+                    if len(parts) not in (5, 6) or parts[1] not in layouts:
+                        raise ValueError("Use @place SET PROP X Z [ANGLE] after a set declaration")
+                    key = parts[1]
+                    prop = Item(parts[2],float(parts[3]),float(parts[4]),int(parts[5]) if len(parts)==6 else 0)
+                    layouts[key] = replace(layouts[key], items=layouts[key].items+(prop,))
+                continue
             if line.lower().startswith("@cast "):
                 if started:
                     raise ValueError("Declare the cast before the first direction or line")
@@ -173,7 +197,7 @@ def compile_script(source, voices=None):
                     target("star", "")
                     flashes.append(cursor)
                     continue
-                if name == "location" and arg in LOCATIONS:
+                if name == "location" and (arg in LOCATIONS or arg in layouts):
                     if locations[-1][0] == cursor:
                         locations.pop()
                     locations.append((cursor, arg))
@@ -307,7 +331,10 @@ def compile_script(source, voices=None):
     dialogue = Dialogue(cursor/FPS)
     for speaker, start, pcm in clips:
         dialogue.add(speaker, start, pcm, gain=.62)
-    return Plan(beats, cuts, sorted(cues), cursor, dialogue, cast, locations, flashes)
+    for _, key in locations:
+        if key in DEFAULTS:
+            layouts[key] = DEFAULTS[key]
+    return Plan(beats, cuts, sorted(cues), cursor, dialogue, cast, locations, flashes, layouts)
 
 
 def produce(path, voices, quality, width, plan_only, no_captions):

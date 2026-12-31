@@ -55,6 +55,7 @@ def main():
     parser = argparse.ArgumentParser(prog="python -m engine")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("doctor")
+    sub.add_parser("builder", help="Open the local 3D environment editor")
     sub.add_parser("voices")
     sub.add_parser("sheet").add_argument("video", type=Path)
     sizes = {"draft": 540, "preview": 1080, "final": 2160}
@@ -94,6 +95,10 @@ def main():
     cmd = args.command
     if cmd == "doctor":
         return doctor()
+    if cmd == "builder":
+        from .builder_ui import open_editor
+        open_editor()
+        return 0
     if cmd == "creator":
         if args.demo:
             from .creator_demo import render_demo

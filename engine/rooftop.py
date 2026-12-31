@@ -14,11 +14,14 @@ from .core import V, ease
 from .effects.sparks import SparkBurst
 from .physics import Ballistic, spring_response
 from .locations import garden, pier
+from .environments.layout import LIGHTS
 from .screenplay import FPS, SHELLS
 
 
 def cameras(plan, positions, star_x):
     views = {
+        "establish": [((-2.63, 4.14, 12.88), (0, 2.06, -1.31), 44),
+                      ((1.68, 2.16, 10.83), (0, 1.99, -.74), 43)],
         "wide": [((1.7, 1.35, 6.84), (.19, 1.91, 0), 39),
                  ((.25, 1.51, 6.72), (.16, 1.83, 0), 39)],
         "portrait": [((-.18, 2.5, 5.93), (.19, 2.48, 0), 37),
@@ -143,6 +146,9 @@ def stage(plan):
                 previous = hit
 
     def animate(mesh, t):
+        layout = plan.layouts.get(mesh.location)
+        mesh.uniforms["setTime"] = float(LIGHTS.index(layout.light)) if layout else 0.
+        mesh.uniforms["indoor"] = float(layout is not None and layout.theme != "street")
         age = t-contact if contact is not None else -100.
         grip = ease(-.67, -.06, age)
         present = ease(.32, 1.3, age)
@@ -269,12 +275,14 @@ def stage(plan):
         mesh.box(V(0, -2.2, 0), (17, 4, 5.87), 113)
 
     locations = {"rooftop": rooftop, "garden": garden, "pier": pier}
+    locations.update({key: layout.draw for key, layout in plan.layouts.items()})
     surfaces = dict(base.lighting.surfaces)
     for shell in SHELLS.values():
         surfaces[shell] = surfaces[101]
     surfaces[203] = surfaces[213] = surfaces[105]
-    shader = Path(__file__).parent/"renderer/shaders/locations.glsl"
+    folder = Path(__file__).parent/"renderer/shaders"
+    shader = "\n".join((folder/name).read_text("utf-8") for name in ("sets.glsl", "locations.glsl"))
     return replace(base, length=plan.frames/FPS, shots=cameras(plan, positions, mark[0]),
-                   locations=locations, shader=base.shader+"\n"+shader.read_text("utf-8"),
+                   locations=locations, shader=base.shader+"\n"+shader,
                    lighting=replace(base.lighting, surfaces=surfaces),
                    animate=animate, cues=tuple(sorted(cues)))

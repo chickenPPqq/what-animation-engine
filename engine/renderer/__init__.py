@@ -141,11 +141,18 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
 
         # Upload each used set once. Camera cuts reuse it, including on a return visit.
         self.lands = {}
+        self._land_buffers = {}
+        self._meshes = meshes
         for location in dict.fromkeys(shot.location for shot in scene.shots):
             m = Mesh()
             world = scene.locations[location] if location else scene.world
             world(m)
-            self.lands[location] = meshes(*(ctx.buffer(a) for a in m.pack())) if m.count else None
+            if m.count:
+                buffers = tuple(ctx.buffer(a) for a in m.pack())
+                self._land_buffers[location] = buffers
+                self.lands[location] = meshes(*buffers)
+            else:
+                self.lands[location] = None
         self.land = self.lands[scene.shots[0].location]
         self.buf = ctx.buffer(reserve=24_000_000, dynamic=True)
         self.idx = ctx.buffer(reserve=6_000_000, dynamic=True)
@@ -164,6 +171,24 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
             _set_uniform(
                 p, letters=1, field=2, shade=3, actor=4, source=5, signs=6, texel=(1 / size[0], 1 / size[1])
             )
+
+    def rebuild_location(self, location, world):
+        """Replace one static set without rebuilding the editor's GL context."""
+        if location not in self.lands:
+            raise ValueError("Unknown preview location")
+        mesh = Mesh()
+        world(mesh)
+        if not mesh.count:
+            raise ValueError("An editable set needs geometry")
+        buffers = tuple(self.ctx.buffer(a) for a in mesh.pack())
+        updated = self._meshes(*buffers)
+        for vao in self.lands[location] or ():
+            vao.release()
+        for buf in self._land_buffers.get(location, ()):
+            buf.release()
+        self._land_buffers[location] = buffers
+        self.lands[location] = updated
+        self.current = None
 
     def _select(self, shot):
         if shot is self.current:

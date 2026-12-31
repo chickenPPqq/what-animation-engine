@@ -2,6 +2,7 @@
 #undef paint
 #define paint(c,k,p,n,l,a,g) stagePaint(c,k,p,n,Q,l,sh,seedValue)
 void stagePaint(inout vec3 c,int k,vec3 p,vec3 n,vec3 q,float nl,float vis,float seed) {
+    if(k>=401 && k<=409){c=environment(k,p,n,q,nl,vis,seed);return;}
     // 24-bit colors fit exactly in the flat, single-precision material attribute.
     if(k>=301 && k<=305){
         int rgb=int(seed);
@@ -16,6 +17,8 @@ void stagePaint(inout vec3 c,int k,vec3 p,vec3 n,vec3 q,float nl,float vis,float
         if(k==304)c*=.93;
         if(k==305)c*=1.22;
         if(k<=303)c+=vec3(.28,.37,.55)*rim+.055*sat(n.y);
+        c*=mix(vec3(1.),vec3(1.12,.88,.77),sat(setTime));
+        c*=mix(vec3(1.),vec3(.78,.92,1.24),sat(setTime-1.));
         return;
     }
     if(k==121||k==122){

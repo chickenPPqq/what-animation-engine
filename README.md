@@ -2,6 +2,16 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
+## Environment Builder · v1.3.0 preview
+
+After [setup](#render-locally), open the local editor with `python -m engine builder`. Start with a classroom, living room or street. Drag props on a floor plan and check the result through the 3D camera. The editor uses Tk. Scripts can render without Tk.
+
+```powershell
+python -m engine script examples/scripts/after-school.txt --quality preview
+```
+
+Watch the result in `examples/scripts/out/after-school/preview/movie.mp4`. See [the editing guide](docs/environments.md) or adapt [After School](examples/scripts/after-school.txt).
+
 ## Motion System · v1.2.0
 
 [Watch Special Delivery](docs/img/special-delivery.mp4) · 14.6 seconds · 1080 × 1920 · Eight shots with captions and sound effects
