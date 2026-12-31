@@ -2,7 +2,9 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
-## Facial Expressions & Emotions · v1.6.0 preview
+## Facial Expressions & Emotions · v1.6.0
+
+[Watch Not Spicy!](docs/img/not-spicy.mp4) · 9 seconds · 1080 × 1920 · [See all 16 expressions](docs/img/expressions.jpg)
 
 Direct a silent reaction, carry it across a cut and fade back to the actor's usual expression. Pick from 16 facial poses in Character Creator or use [emotion cues](docs/emotions.md) in a screenplay.
 
