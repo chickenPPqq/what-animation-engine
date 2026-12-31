@@ -2,6 +2,16 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
+## ElevenLabs integration · v1.4.0 local preview
+
+After [setup](#render-locally), estimate the cost of [Jet and Nova](examples/scripts/jet-and-nova.txt) offline. This command needs no API key and sends no requests.
+
+```powershell
+python -m engine eleven examples/scripts/jet-and-nova.txt --config examples/scripts/eleven.json
+```
+
+The [audio guide](docs/elevenlabs.md) covers voice casting, timed effects, local recordings, caching and opt-in generation. Existing `engine script` commands still work offline.
+
 ## Environment Builder · v1.3.0
 
 [Watch After School](docs/img/after-school.mp4) · 9 seconds · 1080 × 1920 · Classroom, street and living room

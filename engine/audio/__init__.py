@@ -98,6 +98,10 @@ def mix(scene, voice, frames, path):
         rush(at, 0.017, 579, 4648, v * 0.69, pan, 0.0009)
 
     for at, cue in scene.cues:
+        if isinstance(voice, Dialogue) and cue in voice.effects:
+            samples, gain, offset = voice.effects[cue]
+            put(at+offset, samples*gain)
+            continue
         if cue in ("shoe", "sprint"):
             # Soft heel impact followed by a higher, shorter toe scuff.
             force = r(.85, 1.1)*(.078 if cue == "sprint" else .054)

@@ -22,6 +22,7 @@ class Dialogue:
         if not self.samples:
             raise ValueError("Duration must span at least one sample.")
         self.tracks = {}
+        self.effects = {}
         self._curves = {}
 
     def add(self, speaker, start, samples, *, gain=1.):

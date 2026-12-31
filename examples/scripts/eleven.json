@@ -1,0 +1,30 @@
+{
+  "model": "eleven_multilingual_v2",
+  "voices": {
+    "jet": "ktkP7Nsj67dw2zcplQYt",
+    "nova": "g7LVvkPWALzPxOQbF6OE"
+  },
+  "effects": {
+    "pass": {
+      "file": "pass.mp3",
+      "prompt": "Quick airy swoosh of a small comet passing close, dry isolated sound.",
+      "seconds": 1,
+      "gain": 0.13,
+      "offset": -0.28
+    },
+    "catch": {
+      "file": "catch.mp3",
+      "prompt": "Single soft springy impact with a short dusting of glitter, isolated.",
+      "seconds": 1,
+      "gain": 0.12,
+      "offset": -0.09
+    },
+    "chime": {
+      "file": "chime.mp3",
+      "prompt": "A single bright crystal ping with a shimmering tail, no melody.",
+      "seconds": 1,
+      "gain": 0.085,
+      "offset": -0.17
+    }
+  }
+}

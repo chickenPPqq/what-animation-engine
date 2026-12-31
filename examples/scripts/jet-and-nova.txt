@@ -1,0 +1,20 @@
+# Jet and Nova
+@cast Jet human jet
+@cast Ivy human ivy
+@cast Nova star
+@location classroom
+@camera portrait
+Nova <catch.wav>: Catch me!
+@camera Jet
+Jet [surprised] <wait.wav>: Wait, what?!
+@location street
+@flash
+@camera group
+@catch Jet
+@camera portrait
+Jet [happy] <gotcha.wav>: I got you!
+@location rooftop
+@flash
+@camera portrait
+Nova [wink] <wish.wav>: Now make a wish.
+@wish Nova

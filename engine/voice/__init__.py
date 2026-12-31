@@ -15,7 +15,7 @@ def key():
     return os.environ.get("ELEVENLABS_API_KEY", "").strip()
 
 
-def _api(path, payload=None, content_type="application/json"):
+def _api(path, payload=None, content_type="application/json", *, audio=False):
     token = key()
     if not token:
         raise ValueError("Set ELEVENLABS_API_KEY in the environment or ./.env")
@@ -30,6 +30,8 @@ def _api(path, payload=None, content_type="application/json"):
         response = conn.getresponse()
         if response.status != 200:
             raise RuntimeError(f"ElevenLabs returned HTTP {response.status} {response.reason}")
+        if audio:
+            return response.read(), response.getheader("character-cost"), response.getheader("request-id")
         return json.load(response)
     finally:
         conn.close()

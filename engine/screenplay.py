@@ -103,9 +103,10 @@ class Plan:
         (folder/"captions.srt").write_text(srt, "utf-8")
 
 
-def compile_script(source, voices=None):
+def compile_script(source, voices=None, *, recordings=None):
     beats, cuts, cues, clips = [], [(0, "wide")], [(0., "wind")], []
     cursor = 0
+    line_index = 0
     caught = False
     seated = set()
     carrier = ""
@@ -308,6 +309,7 @@ def compile_script(source, voices=None):
             elif mood not in ("neutral", "wink"):
                 raise ValueError("Star accepts neutral or wink")
             duration = max(24, ceil(FPS*(.23+len(text)/15)))
+            pcm = None
             if clip:
                 if Path(clip).suffix.lower() not in (".wav", ".mp3", ".flac", ".m4a"):
                     raise ValueError("Unsupported audio file")
@@ -316,10 +318,14 @@ def compile_script(source, voices=None):
                     if path.parent != voices or not path.is_file():
                         raise ValueError(f"Missing or invalid recording {clip}")
                     pcm = Dialogue.decode(path)
-                    if not len(pcm):
-                        raise ValueError(f"Empty recording {clip}")
-                    duration = ceil(len(pcm)*FPS/Dialogue.rate)
-                    clips.append((speaker, (cursor+2)/FPS, pcm))
+            if recordings is not None:
+                pcm = recordings[line_index]
+            line_index += 1
+            if pcm is not None:
+                if not len(pcm):
+                    raise ValueError(f"Empty recording {clip or speaker}")
+                duration = ceil(len(pcm)*FPS/Dialogue.rate)
+                clips.append((speaker, (cursor+2)/FPS, pcm))
             beats.append(Beat(cursor+2, duration, mood, speaker, text, clip or ""))
             cursor += duration+5
         except ValueError as exc:
@@ -342,6 +348,10 @@ def produce(path, voices, quality, width, plan_only, no_captions):
     from .rooftop import stage
     scene = stage(plan)
     folder = path.parent/"out"/path.stem/("plan" if plan_only else quality)
+    export_plan(plan, scene, folder, quality, width, plan_only, no_captions)
+
+
+def export_plan(plan, scene, folder, quality, width, plan_only=False, no_captions=False):
     plan.write(folder, scene)
     print(f"{folder} | {plan.frames} frames | {len(plan.cuts)} shots | {len(plan.dialogue.tracks)} voices")
     if plan_only:

@@ -59,6 +59,15 @@ def main():
     sub.add_parser("voices")
     sub.add_parser("sheet").add_argument("video", type=Path)
     sizes = {"draft": 540, "preview": 1080, "final": 2160}
+    eleven = sub.add_parser("eleven", help="Estimate, generate or reuse ElevenLabs audio for a screenplay")
+    eleven.add_argument("file", type=Path)
+    eleven.add_argument("--config", required=True, type=Path, help="Voice and sound effect mapping JSON")
+    eleven.add_argument("--clips", type=Path, help="Reuse matching local recordings and effect files")
+    eleven.add_argument("--generate", action="store_true", help="Allow paid requests for missing assets")
+    eleven.add_argument("--max-credits", type=int, help="Reject batches above this estimated cost")
+    output = eleven.add_mutually_exclusive_group()
+    output.add_argument("--mix", action="store_true", help="Write a local stereo WAV for listening")
+    output.add_argument("--render", choices=sizes, help="Render a movie with the resulting tracks")
     creator = sub.add_parser("creator", help="Open the local 3D character editor")
     creator.add_argument("--demo", type=Path, help="Render a showcase into this directory instead")
     creator.add_argument("--quality", choices=sizes, default="draft")
@@ -95,6 +104,12 @@ def main():
     cmd = args.command
     if cmd == "doctor":
         return doctor()
+    if cmd == "eleven":
+        from .eleven import prepare
+        prepare(args.file, args.config, clips=args.clips, generate=args.generate,
+                limit=args.max_credits, mix_only=args.mix, quality=args.render,
+                width=sizes.get(args.render))
+        return 0
     if cmd == "builder":
         from .builder_ui import open_editor
         open_editor()
