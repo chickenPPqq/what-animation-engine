@@ -2,7 +2,9 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
-## Voice sync and sound · v0.6.0 in development
+## Voice sync and sound · v0.6.0
+
+[Watch Star Catch with sound](docs/img/star-catch-dialogue.mp4) · 5 seconds · 1080 × 1920 · English dialogue and stereo effects
 
 Give the star and robot separate voice tracks. The demo uses four local WAV files, plays the catch sound at contact and times the smaller taps to the sparks landing on the roof. The silent demos still work without audio files.
 
@@ -15,7 +17,7 @@ Place the clips in `examples/star-catch/out/elevenlabs/`. The demo uses Jessica 
 | `gotcha.wav` | Robot | I got you! | 2.465 | 1.09 |
 | `wish.wav` | Star | Now make a wish. | 3.62 | 1.30 |
 
-To import four ElevenLabs exports in the order above, run `python examples/star-catch/make_voices.py catch.mp3 wait.mp3 gotcha.mp3 wish.mp3`. This trims quiet edges and normalizes levels locally. Use `--output` to choose a fresh folder for later takes. This helper makes no API calls. No voices or credentials are bundled.
+To import four ElevenLabs exports in the order above, run `python examples/star-catch/make_voices.py catch.mp3 wait.mp3 gotcha.mp3 wish.mp3`. This trims quiet edges and normalizes levels locally. Use `--output` to choose a fresh folder for later takes. This helper makes no API calls. The demo includes the finished mix. Supply your own recordings to render new dialogue.
 
 After [setup](#render-locally), run the following in the engine environment.
 
