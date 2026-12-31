@@ -2,7 +2,11 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
-## ElevenLabs integration · v1.4.0 local preview
+## ElevenLabs Integration · v1.4.0
+
+[Watch Jet and Nova](docs/img/jet-and-nova.mp4) · 8.5 seconds · 1080 × 1920 · Four recorded lines and three timed effects
+
+The demo reuses existing ElevenLabs recordings. Only the finished mix is included. Supply your own clips or generate new takes with the example voice settings.
 
 After [setup](#render-locally), estimate the cost of [Jet and Nova](examples/scripts/jet-and-nova.txt) offline. This command needs no API key and sends no requests.
 
