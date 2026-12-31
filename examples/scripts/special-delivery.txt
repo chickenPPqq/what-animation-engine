@@ -1,0 +1,23 @@
+# Special Delivery
+@cast Jet human jet
+@cast Ivy human ivy
+@location garden
+@camera Ivy
+@sit Ivy
+Ivy [guilty]: He forgot my birthday.
+@camera Jet
+@walk Jet 4
+@camera Jet
+@pickup Jet
+@camera Jet
+@run Jet 7
+@camera group
+@stand Ivy
+@camera portrait
+@give Jet Ivy
+@sound chime
+Ivy [happy]: You remembered!
+@camera Jet
+Jet [happy]: Open it.
+@camera portrait
+@open Ivy

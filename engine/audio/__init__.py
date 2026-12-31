@@ -98,7 +98,14 @@ def mix(scene, voice, frames, path):
         rush(at, 0.017, 579, 4648, v * 0.69, pan, 0.0009)
 
     for at, cue in scene.cues:
-        if cue == "step":
+        if cue in ("shoe", "sprint"):
+            # Soft heel impact followed by a higher, shorter toe scuff.
+            force = r(.85, 1.1)*(.078 if cue == "sprint" else .054)
+            pan = r(-.19, .19)
+            rush(at, .048, 68, r(170, 240), force, pan, .002)
+            rush(at+.005, .026, 340, 1250, force*.38, pan, .001)
+            rush(at+r(.026, .052), .029, 1090, 5100, force*.14, pan, .006)
+        elif cue == "step":
             click(at, 0.04)
             rush(at + 0.013, 0.044, 138, 1275, 0.039, 0.41)
         elif cue == "click":

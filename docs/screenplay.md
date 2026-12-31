@@ -61,6 +61,24 @@ Each line advances the timeline in order. Blank lines and lines beginning with `
 | `@pause 0.5` | Wait for the given seconds, rounded to the nearest frame. |
 | `@sound chime` | Trigger click, pass, wind, spark, catch, chime or thump at the current time. |
 
+## Human motion
+
+[Special Delivery](../examples/scripts/special-delivery.txt) combines these actions in one garden scene. Each direction takes a named human. Declare the characters before the directions.
+
+| Direction | Result |
+| --- | --- |
+| `@walk Jet 4` | Four steps at 13 frames per step. |
+| `@run Jet 7` | Seven steps at 8 frames per step, including a short airborne interval. |
+| `@sit Ivy` | Sit on a stool sized for this character. The seated pose persists through pauses and dialogue. |
+| `@stand Ivy` | Stand again with both feet planted. |
+| `@pickup Jet` | Take a wrapped birthday parcel from its stand. The carrying arm follows the box. |
+| `@give Jet Ivy` | Hand the parcel to a standing neighbor. Both palms support it during the exchange. |
+| `@open Ivy` | Open the parcel once to reveal the cake and confetti. |
+
+Choose 2 to 16 steps per travel beat. Travel is forward along a straight lane. The final step ends on the actor's usual mark, so adding steps moves the starting point farther back. Reissue `@camera Jet` before a walk or run to start a tracking shot. Use `@camera portrait` for a two-person exchange.
+
+For this preview, stage long approaches on the garden path. The engine does not route around obstacles or check the edges of the pier and rooftop. Stand up before travel, jumping or handling props. Finish both actors' travel before the first handoff. Use one parcel between the same pair of neighboring performers. A star catch and a parcel require separate scripts.
+
 ## Plan, record and render
 
 Use `--plan` to write `timeline.json` and `captions.srt` in a separate `plan/` directory without rendering or opening a graphics context. Beat and cut positions use frames at 30 fps. Sound events use seconds. SRT timings follow phrases, with equal timing per group for longer lines.

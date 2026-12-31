@@ -6,6 +6,8 @@ from runpy import run_path
 
 from .animation.acting import ArmPose, expression
 from .animation.motion import jump_height, reaction
+from .animation.performance import Reach, body_at
+from .animation.props import Props
 from .camera import Shot
 from .characters.human import Human
 from .core import V, ease
@@ -50,6 +52,36 @@ def cameras(plan, positions, star_x):
         if end-frame < 24:
             b = a
         keys = [(frame/FPS, *a), (end/FPS, *b)]
+        if kind == "portrait" and len(positions) == 2 and any(
+                b.action in ("give", "open") and b.frame == frame for b in plan.beats):
+            keys = [(frame/FPS, (-.36, 2.07, 9.91), (0, 2.12, 0), 41),
+                    (end/FPS, (.31, 2.44, 9.54), (0, 2.13, 0), 41)]
+        if kind in positions and plan.cast[kind].look and any(
+                beat.target == kind and beat.action in ("walk", "run", "sit", "stand", "pickup")
+                for beat in plan.beats):
+            keys = []
+            moving = next((beat.action for beat in plan.beats if beat.action in ("walk", "run")
+                           and beat.target == kind and frame <= beat.frame < end), None)
+            x = positions[kind]
+            sitting = any(b.action == "sit" and b.target == kind and b.frame == frame
+                          for b in plan.beats)
+            for f in [*range(frame, end, 4), end]:
+                u = (f-frame)/(end-frame)
+                body = body_at(plan.beats, kind, f/FPS, plan.cast[kind].look.height)
+                z = body.z
+                if moving == "walk":
+                    eye = (x-1.90+.65*u, 1.32+.44*u, z+6.18)
+                    aim = (x+.24, 1.68, z)
+                elif sitting:
+                    eye = (x-2.67+1.32*u, 1.93-.26*body.seat, z+5.22)
+                    aim = (x, 1.69-.22*body.seat, z-.28*body.seat)
+                elif moving:
+                    eye = (x-1.05+.72*u, 1.08+.67*u, z+6.63)
+                    aim = (x+.12, 1.68, z)
+                else:
+                    eye = (x+.65-.86*u, 2.21-.29*body.seat, z+6.82-.37*u)
+                    aim = (x-.44*x, 2.03-.42*body.seat, z)
+                keys.append((f/FPS, eye, aim, 42))
         shots.append(Shot(f"{kind}-{i+1}", frame/FPS, keys, shadow=((0, 1, 0), 8),
                           location=location, light="dusk" if location == "pier" else "noon"))
     return shots
@@ -87,6 +119,10 @@ def stage(plan):
               for name, role in plan.cast.items() if role.kind != "star"}
     star_name = next((name for name, role in plan.cast.items() if role.kind == "star"), None)
     positions = {name: 1.99*(i-(len(actors)-1)/2) for i, name in enumerate(actors)}
+    animated = {b.target for b in plan.beats if b.action in ("walk", "run", "sit", "stand",
+                                                             "pickup", "give")}
+    animated.update(b.recipient for b in plan.beats if b.recipient)
+    props = Props(plan, positions)
     catch = next((b for b in plan.beats if b.action == "catch"), None)
     contact = catch.start+.7 if catch else None
     receiver = catch.target if catch else next(iter(actors), None)
@@ -127,6 +163,9 @@ def stage(plan):
         lift = .12+.89*grip-recoil+.42*present
         holding = ArmPose(lift, .12+(pi/2-lift-.12)*grip, .13*(1-grip), .10*present)
         focused = ease(-.5, .02, age)
+        bodies = {name: body_at(plan.beats, name, t, plan.cast[name].look.height)
+                  for name in animated}
+        reach = props.draw(mesh, t, bodies, beat)
         for i, (name, actor) in enumerate(actors.items()):
             px = positions[name]
             phase = t+.49*i
@@ -154,12 +193,42 @@ def stage(plan):
             if beat and beat.speaker in positions and len(actors) > 1:
                 gaze += weight*(max(-.88, min(.88, positions[beat.speaker]-px))-gaze)
                 pitch *= 1.-weight
-            hands = actor.draw(mesh, V(px, 0, 0), 0, movement=0, jump=jump,
+            options = {}
+            z = 0.
+            arms = {inward: inner, -inward: free}
+            if name in bodies:
+                body = bodies[name]
+                options.update(body_pose=body, actor=name)
+                z = body.z
+                arms = {s: body.arm(s) for s in (-1, 1)}
+                if name == receiver and grip:
+                    arms[side] = holding
+                if wave or surprise:
+                    arms[-inward] = free
+                if name in reach:
+                    hand, point, amount = reach[name]
+                    arms[hand] = Reach(arms[hand], point, amount)
+                    if beat and beat.action == "wave":
+                        arms[-hand] = free
+                if beat and beat.action == "give" and name in (beat.target, beat.recipient):
+                    other = beat.recipient if name == beat.target else beat.target
+                    gaze = (.93 if positions[other] > px else -.93)*weight
+                    pitch = -.18*weight
+                    mood = mood.blend("happy", weight)
+                if beat and beat.action == "pickup" and name == beat.target:
+                    gaze, pitch = props.side*.77*weight, -.28*weight
+                if beat and beat.action == "open":
+                    gaze, pitch = inward*.76*weight, (-.29+.22*ease(.45, 1., dt))*weight
+                    mood = mood.blend("surprised", reaction(dt, .65, .87, 1.08, 1.39))
+                if body.seat:
+                    jump = 0.
+                if not (beat and beat.speaker == name):
+                    mood = mood.blend("happy", .82 if name in reach else .38)
+            hands = actor.draw(mesh, V(px, 0, z), 0, movement=0, jump=jump,
                                expression=mood.speaking(plan.dialogue.opening(name, t)),
                                gaze=(gaze, .64-1.22*focused+.36*present+.31*look_up if star_name else 0.),
                                head_pitch=pitch, head_turn=.41*gaze, head_bank=.075*sin(3*phase)-.12*surprise,
-                               left_arm=inner if inward == 1 else free,
-                               right_arm=free if inward == 1 else inner, blink=blink)
+                               left_arm=arms[1], right_arm=arms[-1], blink=blink, **options)
             if name == receiver:
                 palm = hands[side].point(z=.16+.32*cos(pi/5))
         if not star_name:

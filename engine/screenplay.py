@@ -37,6 +37,8 @@ class Beat:
     text: str = ""
     clip: str = ""
     target: str = ""
+    steps: int = 0
+    recipient: str = ""
 
     @property
     def start(self):
@@ -102,6 +104,10 @@ def compile_script(source, voices=None):
     beats, cuts, cues, clips = [], [(0, "wide")], [(0., "wind")], []
     cursor = 0
     caught = False
+    seated = set()
+    carrier = ""
+    previous_holder = ""
+    opened = False
     cast = {}
     locations = [(0, "rooftop")]
     flashes = []
@@ -118,7 +124,7 @@ def compile_script(source, voices=None):
             cuts.append((cursor, name))
 
     def target(kind, arg):
-        allowed = ("star",) if kind == "star" else ("human", "robot")
+        allowed = ("human", "robot") if kind == "human or robot" else (kind,)
         names = [n for n, role in cast.items() if role.kind in allowed]
         if not arg and len(names) == 1:
             return names[0]
@@ -180,15 +186,73 @@ def compile_script(source, voices=None):
                     cues.append((cursor/FPS, arg))
                     continue
                 actor = ""
+                steps = 0
+                recipient = ""
                 if name == "pause":
                     seconds = float(arg)
                     if not isfinite(seconds) or not 1/FPS <= seconds <= 60:
                         raise ValueError("Pause must be between one frame and 60 seconds")
                     duration = round(seconds*FPS)
+                elif name in ("walk", "run", "sit", "stand", "pickup", "give", "open"):
+                    args = arg.split()
+                    count = 2 if name in ("walk", "run", "give") else 1
+                    if len(args) != count:
+                        raise ValueError(f"Expected {count} arguments for @{name}")
+                    actor = target("human", args[0])
+                    if actor in seated and name != "stand":
+                        raise ValueError(f"Stand {actor} up first")
+                    if name in ("walk", "run"):
+                        if actor in (carrier, previous_holder) and previous_holder:
+                            raise ValueError("Finish travel before handing over the parcel")
+                        steps = int(args[1])
+                        if not 2 <= steps <= 16:
+                            raise ValueError("Use 2 to 16 steps")
+                        step_frames = 8 if name == "run" else 13
+                        duration = steps*step_frames
+                        for i in range(1, steps+1):
+                            delay = 1 if name == "run" and i < steps else 0
+                            cues.append(((cursor+i*step_frames+delay-1)/FPS,
+                                         "sprint" if name == "run" else "shoe"))
+                    elif name in ("sit", "stand"):
+                        if name == "stand" and actor not in seated:
+                            raise ValueError(f"{actor} is already standing")
+                        if name == "sit":
+                            seated.add(actor)
+                        else:
+                            seated.remove(actor)
+                        duration = 27
+                        cues.append(((cursor+19)/FPS, "shoe"))
+                    elif name == "pickup":
+                        if carrier or caught:
+                            raise ValueError("Use one parcel or star catch per screenplay")
+                        carrier = actor
+                        duration = 36
+                        cues.append(((cursor+14)/FPS, "catch"))
+                    elif name == "open":
+                        if actor != carrier or opened:
+                            raise ValueError("Only the current holder can open a closed parcel")
+                        opened = True
+                        duration = 69
+                        cues.extend([((cursor+6)/FPS, "catch"), ((cursor+17)/FPS, "pass"),
+                                     ((cursor+24)/FPS, "chime"), ((cursor+34)/FPS, "spark")])
+                    else:
+                        recipient = target("human", args[1])
+                        order = [key for key, role in cast.items() if role.kind != "star"]
+                        if actor != carrier or abs(order.index(actor)-order.index(recipient)) != 1:
+                            raise ValueError("Give the parcel from its holder to a neighbor")
+                        if recipient in seated:
+                            raise ValueError("Both performers must stand to exchange the parcel")
+                        if previous_holder and previous_holder != recipient:
+                            raise ValueError("Pass back to the same neighbor")
+                        previous_holder, carrier = carrier, recipient
+                        duration = 45
+                        cues.extend([((cursor+11)/FPS, "pass"), ((cursor+24)/FPS, "click")])
                 elif name in DURATIONS:
                     actor = target("star" if name == "wish" else "human or robot", arg)
                     duration = DURATIONS[name]
                     if name == "catch":
+                        if carrier or actor in seated:
+                            raise ValueError("Catch requires a standing actor and no parcel")
                         target("star", "")
                         if caught:
                             raise ValueError("The star is already in hand")
@@ -199,10 +263,13 @@ def compile_script(source, voices=None):
                         camera("sky")
                         cues.extend([(cursor/FPS+.52, "pass"), (cursor/FPS+1.65, "chime")])
                     elif name == "jump":
+                        if actor in seated:
+                            raise ValueError("Stand up before jumping")
                         cues.append((cursor/FPS+.49, "step"))
                 else:
                     raise ValueError(f"Unknown direction or arguments: {line}")
-                beats.append(Beat(cursor, duration, name, target=actor))
+                beats.append(Beat(cursor, duration, name, target=actor, steps=steps,
+                                  recipient=recipient))
                 cursor += duration
                 continue
             match = LINE.fullmatch(line)

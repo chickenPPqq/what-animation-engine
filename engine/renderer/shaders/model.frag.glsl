@@ -359,7 +359,7 @@ void main(){
     if(k==20||k==24){
         col+=snowShade*vec3(-.044,-.026,.065)*dawn;
     }
-    if((k==20||k==31||k==44||k==68)&&n.y>.56&&dist<140.){
+    if((k==20||k==31||k==44||k==68||k==203||k==213||k==105)&&n.y>.56&&dist<140.){
         float occlusion=0.;
         for(int i=0;i<count;i++){
             vec3 a=pads[2*i],d=pads[2*i+1]-a;

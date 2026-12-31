@@ -2,6 +2,16 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
+## Motion System · v1.2.0 preview
+
+[Special Delivery](examples/scripts/special-delivery.txt) uses a continuous walk, a pickup, a run and a two-person birthday surprise. Render it locally after [setup](#render-locally).
+
+```powershell
+python -m engine script examples/scripts/special-delivery.txt --quality preview
+```
+
+Open `examples/scripts/out/special-delivery/preview/movie.mp4`. The sample uses captions and built-in effects. See [motion directions](docs/screenplay.md#human-motion) for staging and current limits.
+
 ## Character Creator · v1.1.0
 
 [Watch the Character Creator demo](docs/img/character-creator.mp4) · 11 seconds · 1080 × 1920 · Jet, Ivy and Sol

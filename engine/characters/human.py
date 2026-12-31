@@ -7,6 +7,7 @@ import re
 import numpy as np
 
 from ..animation.acting import ArmPose, expression as face_pose
+from ..animation.performance import bone, joint
 from ..core import V, roll, rot, tilt, unit
 
 CHOICES = {
@@ -105,7 +106,7 @@ class Human:
 
     def draw(self, mesh, origin, distance=0., *, expression="happy", blink=0.,
              head_turn=0., head_bank=0., head_pitch=0., gaze=(0., 0.),
-             left_arm=None, right_arm=None, jump=0., movement=0., yaw=0.):
+             left_arm=None, right_arm=None, jump=0., movement=0., yaw=0., body_pose=None, actor=""):
         style = self.look
         skin, dye, top, pants, accent = (int(getattr(style, k), 16) for k in COLORS)
         root = origin+V(0, jump, 0)
@@ -113,7 +114,13 @@ class Human:
         w = style.width
         shift = style.shoulder[1]-1.78
         waist = 1.05+shift
-        chest = root+V(0, 1.49+shift, 0)
+        floor = root.copy()
+        if body_pose:
+            length = (waist-.16)/2
+            root = root+V(0, body_pose.bob-length*body_pose.seat, -length*body_pose.seat)
+            frame = frame@tilt(body_pose.lean)
+        hip = root+V(0, waist, 0)
+        chest = hip+frame@V(0, .44, 0)
 
         def parts(base, axes):
             def part(x, y, z, size, color, mat=FABRIC, *, angle=0., edge=0., ball=False):
@@ -160,15 +167,33 @@ class Human:
                 body(s*.191, .306, .308, (.112 if bib else .029, .3, .034),
                      pants if bib else WHITE, angle=-s*.12)
                 body(s*.17, .176, .333, (.041, .042, .017), GOLD, SHINE, ball=True)
-            leg = parts(root + frame@V(s*w*.253, 0, 0), frame)
-            leg(0, (waist+.29)/2, 0, (w*.474, waist-.15, .45), pants, edge=.042)
+            lateral = frame@V(s*w*.253, 0, 0)
+            if body_pose:
+                foot = body_pose.feet[int(s>0)]
+                sole = floor+lateral+rot(yaw)@V(0, foot.lift, foot.forward)
+                leg = parts(sole, rot(yaw))
+                ankle = sole+V(0, .16, 0)
+                thigh = hip+lateral
+                knee = joint(thigh, ankle, length, length, rot(yaw)@V(0, 0, 1))
+                for a, b in ((thigh, knee), (knee, ankle)):
+                    segment = parts((a+b)*.5, bone(a, b))
+                    segment(0, 0, 0, (w*.474, float(np.linalg.norm(a-b))+.068, .429),
+                            pants, edge=.051)
+                mesh.ball(knee, (w*.227, .208, .209), FABRIC, pants)
+                mesh.soles.append((sole+rot(yaw)@V(0, 0, -.17), sole+rot(yaw)@V(0, 0, .30)))
+                if foot.lift == 0 and not jump:
+                    mesh.contacts.append((actor, s, foot.plant, sole+rot(yaw)@V(0, 0, -.26),
+                                          sole+rot(yaw)@V(0, 0, .39)))
+            else:
+                leg = parts(root+lateral, frame)
+                leg(0, (waist+.29)/2, 0, (w*.474, waist-.15, .45), pants, edge=.042)
             leg(0, .32, 0, (w*.49, .097, .46), pants, edge=.018)
             leg(0, .165, .065, (w*.49, .214, .632), top, edge=.055)
             leg(0, .051, .065, (w*.50, .102, .65), WHITE, edge=.039)
             leg(0, .158, .335, (w*.48, .157, .108), WHITE, edge=.04)
             for k in range(2):
                 leg(0, .27, .12+.083*k, (.213, .02, .032), accent)
-            shoulder = root+frame@(style.shoulder*V(s, 1, 1))
+            shoulder = hip+frame@V(s*style.shoulder[0], .73, 0)
             upper, elbow, hand = (arm or ArmPose(.08, .21)).solve(shoulder, frame, s)
             hands[s] = hand
             sleeve = parts(shoulder, upper)
@@ -183,7 +208,7 @@ class Human:
             forearm(-s*.136, -.008, .089, (.067, .092, .084), skin, SKIN, ball=True)
 
         head = frame@rot(head_turn)@roll(head_bank)@tilt(-head_pitch)
-        face = parts(chest+V(0, .998, 0), head)
+        face = parts(chest+frame@V(0, .998, 0), head)
         face(0, 0, 0, (1.14, 1.034, .974), skin, SKIN, edge=.205)
         mood = face_pose(expression)
         gx, gy = gaze
