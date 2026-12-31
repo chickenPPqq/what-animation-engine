@@ -1,0 +1,9 @@
+# A second script with no voice files
+@camera wide
+@wave
+Robot [happy]: Hey, little star!
+@camera portrait
+Star [wink]: Can you fly?
+@camera wide
+@jump
+Robot [guilty]: Only for half a second.

@@ -2,6 +2,18 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
+## Script to Animation · v1.0.0 preview
+
+After [setup](#render-locally), turn a text script into a vertical movie with one command.
+
+```powershell
+python -m engine script examples/scripts/hello.txt
+```
+
+Open `examples/scripts/out/hello/draft/movie.mp4`. Edit [the dialogue](examples/scripts/hello.txt), swap a camera angle or add a gesture and rerun. This example uses captions and effects without a voice service. The current stage supports Robot and Star on a rooftop.
+
+The [screenplay guide](docs/screenplay.md) covers directions, local recordings, render quality and the [Codex skill](.agents/skills/what-screenplay/SKILL.md). Try [One Wish](examples/scripts/one-wish.txt) to make a constellation out of sparks.
+
 ## Voice sync and sound · v0.6.0
 
 [Watch Star Catch with sound](docs/img/star-catch-dialogue.mp4) · 5 seconds · 1080 × 1920 · English dialogue and stereo effects

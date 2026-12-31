@@ -42,10 +42,15 @@ class Dialogue:
 
     def add_file(self, speaker, start, path, *, gain=1.):
         """Decode a local file using the same sample rate as the mixer."""
+        self.add(speaker, start, self.decode(path), gain=gain)
+
+    @classmethod
+    def decode(cls, path):
+        """Read a clip once so a script can schedule it by decoded sample count."""
         source = Path(path).resolve(strict=True)
         cmd = [ffmpeg(), "-v", "error", "-nostdin", "-i", str(source), "-vn",
-               "-ac", "1", "-ar", str(self.rate), "-f", "f32le", "-"]
-        self.add(speaker, start, np.frombuffer(subprocess.check_output(cmd), "<f4"), gain=gain)
+               "-ac", "1", "-ar", str(cls.rate), "-f", "f32le", "-"]
+        return np.frombuffer(subprocess.check_output(cmd), "<f4")
 
     def _envelope(self, track):
         # 30 ms centered RMS windows sampled every 10 ms, independent of video fps.

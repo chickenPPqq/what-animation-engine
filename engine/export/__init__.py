@@ -27,11 +27,12 @@ def _label(text):
 
 def caption(frame, t, words):
     i = next((i for i in reversed(range(len(words))) if words[i]["s"] <= t + 0.016), -1)
-    if i < 0 or t > words[i]["e"] + 0.3:
+    if i < 0 or t > words[i]["e"] + words[i].get("hold", .3):
         return
     word = words[i]["w"].strip('" ')
     if (
         i
+        and not words[i].get("phrase")
         and words[i - 1]["w"].lower() in "the a an on in one to of his your he it are you and so is".split()
         and words[i]["s"] - words[i - 1]["s"] < 0.3
     ):
@@ -47,12 +48,12 @@ def caption(frame, t, words):
     w, h = [max(1, round(a * scale)) for a in im.shape[1::-1]]
     data = cv.resize(im, (w, h), interpolation=cv.INTER_AREA if scale < 1 else cv.INTER_CUBIC)
     x = (W - w) // 2
-    y = int(0.685 * H) - h // 2
+    y = int(words[i].get("height", .685) * H) - h // 2
     roi = frame[y : y + h, x : x + w]
     roi[:] = roi + data[:, :, 3:] / 255.0 * (data[:, :, 2::-1].astype(float) - roi)
 
 
-def render(renderer, voice, frames, dest, cache):
+def render(renderer, voice, frames, dest, cache, *, single_sample=False):
     import subprocess
     from tempfile import TemporaryDirectory
     from time import monotonic
@@ -113,7 +114,7 @@ def render(renderer, voice, frames, dest, cache):
                 for i, f in enumerate(frames):
                     if i % 30 == 0:
                         print(f"{i}/{len(frames)} frames | {monotonic() - start:.1f}s", flush=True)
-                    pipe.stdin.write(renderer.draw(f).tobytes())
+                    pipe.stdin.write(renderer.draw(f, still=single_sample).tobytes())
                 pipe.stdin.close()
                 if pipe.wait():
                     raise RuntimeError("H.264 encode failed")

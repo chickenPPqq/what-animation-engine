@@ -1,0 +1,10 @@
+# One Wish
+@camera portrait
+Star <catch.wav>: Catch me!
+Robot [surprised] <wait.wav>: Wait, what?!
+@camera wide
+@catch
+Robot [happy] <gotcha.wav>: I got you!
+@camera portrait
+Star [wink] <wish.wav>: Now make a wish.
+@wish

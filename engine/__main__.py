@@ -58,6 +58,12 @@ def main():
     sub.add_parser("voices")
     sub.add_parser("sheet").add_argument("video", type=Path)
     sizes = {"draft": 540, "preview": 1080, "final": 2160}
+    script = sub.add_parser("script", help="Turn a rooftop screenplay into a portrait movie")
+    script.add_argument("file", type=Path)
+    script.add_argument("--voices", type=Path, help="Directory of local audio clips")
+    script.add_argument("--quality", choices=sizes, default="draft")
+    script.add_argument("--plan", action="store_true", help="Write timeline and subtitles only")
+    script.add_argument("--no-captions", action="store_true")
     for cmd in ("new", "voice", "still", "render", "check"):
         p = sub.add_parser(cmd)
         p.add_argument("dir", type=Path)
@@ -85,6 +91,10 @@ def main():
     cmd = args.command
     if cmd == "doctor":
         return doctor()
+    if cmd == "script":
+        from .screenplay import produce
+        produce(args.file, args.voices, args.quality, sizes[args.quality], args.plan, args.no_captions)
+        return 0
     from .review import grid, save, sheet
     from .voice import _validate, synthesize, transcribe, voices
 

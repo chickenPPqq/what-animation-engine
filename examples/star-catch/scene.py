@@ -121,7 +121,7 @@ def cinematic_world(mesh):
             mesh.ball(tip + V(0, 0, .024), .034, 118, 1, n=6, m=4)
 
 
-def star(mesh, center, angle, t, opening=0.):
+def star(mesh, center, angle, t, opening=0., *, wink=None):
     # Two faceted caps meet on the outline of the five-point star.
     r = roll(angle)
     outline = [r @ V(-sin(i*pi/5), cos(i*pi/5), 0) * (.32 if i%2 == 0 else .165)
@@ -131,7 +131,7 @@ def star(mesh, center, angle, t, opening=0.):
         rim = np.array(outline[::side])
         mesh.add(center + np.array([rim, tip + .001*rim]), 106)
     for side in (-1, 1):
-        blink = reaction(t, 3.8, 3.88, 4.04, 4.16) if side == 1 else 0.
+        blink = (reaction(t, 3.8, 3.88, 4.04, 4.16) if wink is None else wink) if side == 1 else 0.
         mesh.ball(center + r @ V(side*.066, .015, .09),
                   (.019, .04-.031*blink, .019), 107, R=r)
         mesh.rod(center + r @ V(0, -.045, .107),
