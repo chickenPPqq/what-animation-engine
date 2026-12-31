@@ -2,7 +2,11 @@
 
 A Python and ModernGL toolkit for creating vertical 3D animation with code or an AI coding agent. Based on [NoCodeHack Animation Engine](https://github.com/nocodehack/animation-engine).
 
-## Script to Animation · v1.0.0 preview
+## Script to Animation · v1.0.0
+
+[Watch Wish Trip](docs/img/wish-trip.mp4) · 10 seconds · 1080 × 1920 · Three characters, three locations, eight shots
+
+The showcase uses recorded dialogue and a custom effects mix. The example renders with built-in effects and captions by default.
 
 After [setup](#render-locally), turn a text script into a vertical movie with one command.
 
